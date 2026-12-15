@@ -7,6 +7,7 @@ import { simplify, LEVELS } from './simplify.js';
 import { installSpeed } from './features/speed.js';
 import { installBuddy } from './features/buddy.js';
 import { installQuests } from './features/quests.js';
+import { installLoops } from './features/loop-mode.js';
 import { mergeProgress } from './progress-merge.js';
 
 const $ = (s) => document.querySelector(s);
@@ -198,6 +199,7 @@ window.startSong = function (i) {
 installSpeed();
 installBuddy();
 installQuests();
+installLoops();
 
 /* ---------- upload: MIDI as before, audio turned into notes here ---------- */
 const plainOpen = window.openFile;

@@ -19,6 +19,7 @@ export const QUESTS = [
   { id: 'hand', text: 'נסה שיר ביד אחת בלבד', stars: 2, can: (e) => e.twoHands, done: (c) => c.two && (c.hand === 'L' || c.hand === 'R') },
   { id: 'songs3', text: 'נגן 3 שירים שונים', stars: 3, done: (c) => new Set([...c.played, c.name]).size >= 3 },
   { id: 'fast', text: 'נגן שיר במהירות 🐇', stars: 2, can: (e) => e.slowSomewhere, done: (c) => c.v >= 100 },
+  { id: 'loop', text: 'כבוש קטע בתרגול 🔁', stars: 3, loop: true, done: (c) => !!c.loopWon },
 ];
 
 // Stickers for finishing all three quests of a day. Separate from the star stickers.
@@ -66,13 +67,14 @@ export function completeQuests(state, ctx) {
   for (const id of q.ids) {
     if (q.done.includes(id)) continue;
     const def = QUESTS.find((x) => x.id === id);
-    if (def && def.done(c)) {
+    if (!def || !!def.loop !== !!ctx.loopWon) continue; // loop quests count only loop practice, and the other way round
+    if (def.done(c)) {
       q.done.push(id);
       state.stars = (state.stars || 0) + def.stars;
       newly.push(def);
     }
   }
-  if (!q.p.includes(ctx.name)) q.p = [...q.p, ctx.name].slice(-20);
+  if (!ctx.loopWon && !q.p.includes(ctx.name)) q.p = [...q.p, ctx.name].slice(-20);
   let sticker = null;
   if (newly.length && q.ids.every((id) => q.done.includes(id))) {
     state.qStickers = Array.isArray(state.qStickers) ? state.qStickers : [];
@@ -86,11 +88,9 @@ export function completeQuests(state, ctx) {
 
 const $ = (s) => document.querySelector(s);
 let startLevel = 'full';
-let suppress = false; // set by other modes (loop practice) that should not count as a song
-
-export function setQuestSuppress(v) { suppress = !!v; }
-
-const levelOf = (s) => (S.levels && S.levels[s.n]) || (s.e === '🎵' ? 'medium' : 'full');
+// Same rule as main.js: uploaded songs start at medium, the others at full.
+export const levelOf = (s) => (S.levels && S.levels[s.n]) || (s.e === '🎵' ? 'medium' : 'full');
+export const handOf = (s) => (s && s.two ? (S.hands && S.hands[s.n]) || 'both' : 'both');
 
 function env() {
   let songs = [];
@@ -191,6 +191,14 @@ function bookSection() {
   grid.after(h, g);
 }
 
+// Called by loop practice when a section is conquered. Returns the quests it completed.
+export function completeLoopQuest() {
+  if (!S.quests) return [];
+  const { newly } = completeQuests(S, { name: cur, loopWon: true });
+  if (newly.length) save();
+  return newly;
+}
+
 export function installQuests() {
   addStyle();
 
@@ -206,9 +214,9 @@ export function installQuests() {
     const before = S.stars || 0;
     const r = plainFinish.apply(this, arguments);
     const st = (S.stars || 0) - before;
-    if (suppress || st <= 0 || !curS || !S.quests) return r;
+    if (st <= 0 || !curS || !S.quests) return r;
     const level = levelOf(curS);
-    const hand = curS.two ? (S.hands && S.hands[curS.n]) || 'both' : 'both';
+    const hand = handOf(curS);
     const { newly, sticker } = completeQuests(S, {
       name: cur, st, level, startLevel, hand, two: !!curS.two, v: Math.round(speed * 100),
     });
