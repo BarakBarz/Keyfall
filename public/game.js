@@ -73,11 +73,6 @@ function restart(go=true){
  score={hit:0,miss:0,wrong:0,combo:0,best:0};pos=-2;$('#res').style.display='none';
  playing=go&&notes.length>0;$('#go').textContent=playing?'Pause':'Start';
 }
-function finish(){
- playing=false;$('#go').textContent='Start';
- const tot=score.hit+score.miss+score.wrong,acc=tot?score.hit/tot:0,st=acc>=.95?3:acc>=.8?2:1;
- const r=$('#res');r.innerHTML='Song done<br>'+'\u2605'.repeat(st)+'\u2606'.repeat(3-st)+'<br>Accuracy '+Math.round(acc*100)+'%<br>Best combo '+score.best+'<br><small>Tap to close</small>';r.style.display='flex';
-}
 
 /* hitting notes */
 function flash(t,c){fb={t,c,at:performance.now()}}
@@ -249,8 +244,6 @@ let cur='';
 document.querySelectorAll('body>header').forEach(h=>[...h.children].forEach(c=>{if(c.tagName!=='STRONG')$('#pmb').append(c)}));
 const SONGS=[['יונתן הקטן','🐣','67 64 64:2 65 62 62:2 60 62 64 65 67 67 67:2 67 64 64:2 65 62 62:2 60 64 67 67 60:4 62 62 62 62 62 64 65:2 64 64 64 64 64 65 67:2 67 64 64:2 65 62 62:2 60 64 67 67 60:4'],['נצנץ נצנץ כוכב קטן','⭐','60 60 67 67 69 69 67:2 65 65 64 64 62 62 60:2 67 67 65 65 64 64 62:2 67 67 65 65 64 64 62:2 60 60 67 67 69 69 67:2 65 65 64 64 62 62 60:2'],['שיר השמחה','🎶','64 64 65 67 67 65 64 62 60 60 62 64 64:1.5 62:.5 62:2 64 64 65 67 67 65 64 62 60 60 62 64 62:1.5 60:.5 60:2 62 62 64 60 62 64:.5 65:.5 64 60 62 64:.5 65:.5 64 62 60 62 55:2 64 64 65 67 67 65 64 62 60 60 62 64 62:1.5 60:.5 60:2'],['השה הקטן','🐑','64 62 60 62 64 64 64:2 62 62 62:2 64 67 67:2 64 62 60 62 64 64 64 64 62 62 64 62 60:4'],['יום הולדת שמח','🎂','67:.75 67:.25 69 67 72 71:2 67:.75 67:.25 69 67 74 72:2 67:.75 67:.25 79 76 72 71 69 77:.75 77:.25 76 72 74 72:2'],['פר ז׳אק','🔔','60 62 64 60 60 62 64 60 64 65 67:2 64 65 67:2 67:.5 69:.5 67:.5 65:.5 64 60 67:.5 69:.5 67:.5 65:.5 64 60 60 55 60:2 60 55 60:2'],['ג׳ינגל בלס','🛷','64 64 64:2 64 64 64:2 64 67 60:1.5 62:.5 64:4 65 65 65:1.5 65:.5 65 64 64 64:.5 64:.5 67 67 65 62 60:4'],['לחמניות חמות','🍞','64 62 60:2 64 62 60:2 60:.5 60:.5 60:.5 60:.5 62:.5 62:.5 62:.5 62:.5 64 62 60:2'],['חתרו בסירה','🚣','60 60 60:.75 62:.25 64:2 64:.75 62:.25 64:.75 65:.25 67:2 72:.33 72:.33 72:.34 67:.33 67:.33 67:.34 64:.33 64:.33 64:.34 60:.33 60:.33 60:.34 67:.75 65:.25 64:.75 62:.25 60:2'],['גשר לונדון','🌉','67:1.5 69:.5 67 65 64 65 67:2 62 64 65:2 64 65 67:2 67:1.5 69:.5 67 65 64 65 67:2 62 67 64 60:2'],['בחווה של מקדונלד','🐄','60 60 60 67 69 69 67:2 64 64 62 62 60:2'],['לאור הירח','🌙','60 60 60 62 64:2 62:2 60 64 62 62 60:4'],['לאליז','🎹','76:.5 75:.5 76:.5 75:.5 76:.5 71:.5 74:.5 72:.5 69:1.5 60:.5 64:.5 69:.5 71:1.5 64:.5 68:.5 71:.5 72:1.5 64:.5 76:.5 75:.5 76:.5 75:.5 76:.5 71:.5 74:.5 72:.5 69:1.5 60:.5 64:.5 69:.5 71:1.5 64:.5 72:.5 71:.5 69:2']];
 function build(s){let t=0;return s.split(' ').map(x=>{const[m,b=1]=x.split(':').map(Number),n=mk(m,t*.7,b*.7*.92);t+=b;return n})}
-function startSong(i){cur=SONGS[i][0];load(build(SONGS[i][2]),cur);$('#home').innerHTML='';restart(true)}
-function showHome(){playing=false;$('#res').style.display='none';const h=$('#home');h.innerHTML='<h1>בוא נשחק בפסנתר! 🎹</h1><div id="cards"></div>';SONGS.forEach((s,i)=>{const b=document.createElement('button'),st=(S.songs||{})[s[0]]||0;b.className='card';b.innerHTML='<span class="em">'+s[1]+'</span><b>'+s[0]+'</b><span>'+'⭐'.repeat(st)+'☆'.repeat(3-st)+'</span>';b.onclick=()=>startSong(i);$('#cards').append(b)})}
 function finish(){
  playing=false;const tot=score.hit+score.miss+score.wrong,acc=tot?score.hit/tot:0,st=acc>=.9?3:acc>=.7?2:1;
  S.songs=S.songs||{};S.songs[cur]=Math.max(S.songs[cur]||0,st);S.stars=(S.stars||0)+st;save();
@@ -300,7 +293,6 @@ function startSong(i){const s=allSongs()[i];cur=s.n;curS=s;loadHand();keepAwake(
  $('#pvb').onclick=preview;bindHands();
  $('#pvg').onclick=()=>{stopPv();$('#home').innerHTML='';restart(true)};
  $('#pvh').onclick=()=>{stopPv();showHome()}}
-function showHome(){playing=false;$('#res').style.display='none';const h=$('#home');h.innerHTML='<h1>בוא נשחק בפסנתר! 🎹</h1><button id="bk" class="card" style="width:100%;max-width:420px;min-height:60px"></button><div id="cards"></div>';bookBtn();allSongs().forEach((s,i)=>{const b=document.createElement('button'),st=(S.songs||{})[s.n]||0;b.className='card';b.innerHTML='<span class="em">'+s.e+'</span><b>'+s.n+'</b><span>'+'⭐'.repeat(st)+'☆'.repeat(3-st)+'</span>';b.onclick=()=>startSong(i);$('#cards').append(b)})}
 function renderMy(){const d=$('#mysongs');d.innerHTML='<h3>שירים שמורים</h3>';(S.my||[]).forEach((s,i)=>{const b=document.createElement('button');b.textContent='🗑 '+s[0];b.onclick=()=>{S.my.splice(i,1);save();renderMy()};d.append(b)});if(!(S.my||[]).length)d.append('עדיין אין שירים. פתח קובץ MIDI כדי להוסיף.')}
 async function openFile(f){if(!f)return;try{const ns=parseMidi(await f.arrayBuffer());if(!ns.length)throw Error('לא נמצאו תווים בקובץ.');
  S.my=S.my||[];S.my.push([f.name.replace(/\.midi?$/i,''),ns.map(n=>[n.m,Math.round(n.t*100)/100,Math.round(n.d*100)/100,n.r?1:0])]);
@@ -491,15 +483,6 @@ bkp.innerHTML='<h3>גיבוי</h3><p>ההתקדמות נשמרת בכתובת ש
 $('#pmb').append(bkp);
 $('#bkx').onclick=()=>{try{const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='keyfall-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){alert('לא ניתן להוריד קובץ באתר הזה.')}};
 $('#bki').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||typeof j!=='object')throw 0;S=Object.assign({},DEF,j);save();apply();showHome();msg('הגיבוי שוחזר.')}catch(x){alert('הקובץ לא תקין.')}};
-/* safe home screen: one bad song can never hide the others, and problems are shown on screen */
-function showHome(){
- playing=false;$('#res').style.display='none';const h=$('#home');
- h.innerHTML='<h1>בוא נשחק בפסנתר! 🎹</h1><button id="bk" class="card" style="width:100%;max-width:420px;min-height:60px"></button><div id="cards"></div>';
- try{bookBtn()}catch(e){showErr('אוסף: '+e.message)}
- let L=[];try{L=allSongs()}catch(e){showErr('שגיאת שירים: '+e.message);L=SONGS.map(s=>({n:s[0],e:s[1],f:()=>build(s[2])}))}
- L.forEach((s,i)=>{try{const b=document.createElement('button'),st=Math.max(0,Math.min(3,Math.floor(+((S.songs||{})[s.n])||0)));
-  b.className='card';b.innerHTML='<span class="em">'+s.e+'</span><b>'+s.n+'</b><span>'+'⭐'.repeat(st)+'☆'.repeat(3-st)+'</span>';b.onclick=()=>startSong(i);$('#cards').append(b)}catch(e){showErr('שיר '+i+': '+e.message)}});
- const v=document.createElement('p');v.style.cssText='font-size:11px;opacity:.6;text-align:center';v.textContent='גרסה 16.11-ד';h.append(v)}
 /* songs from a folder next to index.html: songs/songs.json + .mid files */
 let FILES=[];
 const fileSongs=()=>FILES.map(x=>({n:x.name,e:x.emoji||'🎼',f:()=>x.notes.map(n=>({...n,h:0,s:0}))}));
