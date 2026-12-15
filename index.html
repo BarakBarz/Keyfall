@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keyfall - piano practice</title>
+<style>
+:root{--bg:#e8ebf1;--lane:#d8dde8;--ink:#1d2330;--dim:#5d6677;--L:#2f6fe0;--R:#d98a12;--ok:#1f9d63;--bad:#d64545;--white:#fbfbf9;--black:#1b1e26;--panel:#f6f7fa;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151b;--lane:#1a1e27;--ink:#eceae4;--dim:#8d93a1;--L:#4f9dff;--R:#f2b24a;--ok:#6fd49a;--bad:#ff6b6b;--white:#e9e7e1;--black:#0d0f13;--panel:#1e222b}}
+:root[data-theme="dark"]{--bg:#12151b;--lane:#1a1e27;--ink:#eceae4;--dim:#8d93a1;--L:#4f9dff;--R:#f2b24a;--ok:#6fd49a;--bad:#ff6b6b;--white:#e9e7e1;--black:#0d0f13;--panel:#1e222b}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;background:var(--panel)}
+header strong{font:700 20px Georgia,serif;margin-right:6px}
+button,.btn,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--dim);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:focus-visible,.btn:focus-within,select:focus-visible,input:focus-visible{outline:2px solid var(--L);outline-offset:2px}
+#go{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600;min-width:74px}
+label{display:flex;align-items:center;gap:6px}
+#cvw{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:absolute;left:12px;top:10px;display:flex;gap:18px;font-weight:600;pointer-events:none}
+#res{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(10,12,18,.6);color:#fff;font:700 28px Georgia,serif;cursor:pointer;padding:20px}
+.row2{padding-top:0;font-size:13px}meter{width:80px}
+#info{padding:6px 14px;color:var(--dim);background:var(--panel);font-size:13px}
+#info i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px}
+:root{--bg:#fff6e6;--lane:#ffe6bf;--ink:#3a2a5c;--dim:#8a7aa8;--ok:#22b573;--bad:#ff7a59;--white:#fff;--black:#3a2a5c;--panel:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#241a45;--lane:#2e2257;--ink:#fff;--dim:#b8a9e0;--white:#f7f3ff;--black:#150f2e;--panel:#32275f}}
+:root[data-theme="dark"]{--bg:#241a45;--lane:#2e2257;--ink:#fff;--dim:#b8a9e0;--white:#f7f3ff;--black:#150f2e;--panel:#32275f}
+body{font-family:"Rubik","Segoe UI",system-ui,sans-serif;font-size:16px;touch-action:manipulation}
+body>header,#info,#hud{display:none}
+button,.btn,select{min-height:44px;border-radius:14px}
+#kb{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel)}
+#kb button{width:52px;height:52px;border-radius:50%;font-size:24px;padding:0;border:0;background:var(--lane)}
+#kb #bPlay{width:64px;height:64px;background:var(--ok);color:#fff;font-size:30px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+#kstat{flex:1;display:flex;gap:14px;justify-content:center;font-weight:700;font-size:18px}
+#home,#pm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;background:var(--bg);z-index:5;overflow:auto}
+#home:empty{display:none}
+#pm{position:fixed;background:rgba(20,10,50,.85);z-index:9}
+#pm[hidden]{display:none}
+#pm .box{background:var(--panel);border-radius:24px;padding:20px;max-width:520px;width:100%;max-height:90%;overflow:auto}
+#pm input[type=number]{font-size:20px;width:90px;padding:8px;margin:0 8px}
+#pmb{display:flex;flex-wrap:wrap;gap:12px}
+#home h1{font-size:28px;margin:0;text-align:center}
+#cards{display:grid;gap:14px;width:100%;max-width:420px}
+.card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:24px;border:0;background:var(--panel);color:var(--ink);font-size:20px;box-shadow:0 5px 0 rgba(0,0,0,.15);min-height:76px}
+.card .em{font-size:36px}.card b{flex:1;text-align:start}
+#go,#rst,#demo{display:none}
+html,body{overscroll-behavior:none}
+body{height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+#home{justify-content:flex-start}
+@media (min-width:520px){#cards{grid-template-columns:1fr 1fr;max-width:640px}}
+@media (max-height:480px){#kb{padding:4px 10px}#kb button{width:44px;height:44px}#kb #bPlay{width:52px;height:52px}}
+#kmic{font-size:14px}
+#kstat{flex-wrap:wrap;gap:2px 12px;font-size:16px}
+#kprog{height:6px;background:var(--lane)}#kprog i{display:block;height:100%;width:0;background:var(--ok);transition:width .5s}
+#stk{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:420px}
+#stk div{background:var(--panel);border-radius:18px;padding:10px 4px;text-align:center;font-size:34px;min-height:64px}
+#stk small{display:block;font-size:12px}
+#hands{display:flex;gap:8px;width:100%;max-width:420px}
+#hands .hb{flex:1;font-size:16px;min-height:52px;border-radius:14px;border:2px solid var(--ok);background:var(--panel);color:var(--ink);padding:4px}
+#home{padding-bottom:40px}
+#cards.sgrid{max-width:960px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 10px;min-height:150px;border:0;border-radius:26px;color:#fff;font:inherit;text-align:center;cursor:pointer;background:linear-gradient(145deg,hsl(var(--h),72%,50%),hsl(calc(var(--h) + 40),70%,38%));box-shadow:0 6px 0 rgba(0,0,0,.2);transition:transform .12s,box-shadow .12s}
+.sc:hover{transform:translateY(-2px)}.sc:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.sc .em{font-size:44px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.sc b{font-size:17px;line-height:1.2;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.sc .stars{font-size:16px;letter-spacing:2px}
+@media (max-width:360px){#cards.sgrid{gap:10px}.sc{min-height:130px;padding:12px 6px}.sc .em{font-size:36px}.sc b{font-size:15px}}
+#mysongs{width:100%}#mysongs button{margin:4px}
+#res{flex-direction:column;gap:12px;font-family:inherit;font-size:24px}
+#res .big{font-size:56px}
+#res button{font-size:20px;padding:14px 28px;border-radius:30px;border:0;background:var(--ok);color:#fff}
+</style></head><body>
+<header>
+<strong>Keyfall</strong>
+<label class="btn">העלה שיר (MIDI או שמע)<input id="file" type="file" accept=".mid,.midi,audio/*" hidden></label>
+<button id="demo">Demo song</button>
+<button id="go">Start</button>
+<button id="rst">Restart</button>
+<select id="mode" aria-label="Mode"><option value="learn">למידה: מחכה לך</option><option value="play">משחק: בקצב מלא</option></select>
+<label>מהירות <input id="spd" type="range" min="25" max="200" value="100"><span id="spv">100%</span></label>
+<label><input type="checkbox" id="lbl"> שמות תווים</label>
+<label><input type="checkbox" id="hear"> השמע את השיר</label>
+</header>
+<header class="row2">
+<label><input type="checkbox" id="mic"> מיקרופון</label>
+<button id="cal">מצא את האוקטבה שלי</button>
+<label>אוקטבה <button id="octm" aria-label="Octave down">-</button><span id="oct">0</span><button id="octp" aria-label="Octave up">+</button></label>
+<label>רגישות <input id="sens" type="range" min="5" max="95" value="50"></label>
+<label>עוצמה <meter id="lvl" min="0" max="0.1" value="0"></meter></label>
+<button id="reset">איפוס הגדרות</button>
+<span id="mstat"></span>
+</header>
+<div id="kb">
+<button id="bHome" aria-label="שירים">🏠</button>
+<button id="bPlay" aria-label="נגן">▶</button>
+<button id="bRst" aria-label="התחל מחדש">🔄</button>
+<div id="kstat"><span id="kstars"></span><span id="kcombo"></span></div>
+<button id="bGear" aria-label="הורים">⚙️</button>
+</div>
+<div id="cvw"><canvas id="cv"></canvas><div id="hud"></div><div id="res"></div><div id="home"></div>
+<div id="pm" hidden><div class="box"><h2>פינת ההורים</h2><div id="gate"></div><div id="pmb" hidden></div><p><button id="pclose">סגור</button></p></div></div></div>
+<div id="info"><span id="song">No song</span><i style="background:var(--L)"></i>Left hand<i style="background:var(--R)"></i>Right hand. <span id="hint"></span> <span id="midi">Plug in a MIDI keyboard to use it.</span></div>
+<script src="./game.js"></script>
+<script type="module" src="/src/main.js"></script></body></html>

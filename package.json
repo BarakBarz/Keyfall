@@ -1,0 +1,21 @@
+{
+  "name": "keyfall",
+  "version": "2.0.0",
+  "description": "Keyfall: a Hebrew piano game for kids",
+  "scripts": {
+    "predev": "node scripts/copy-model.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/copy-model.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node scripts/test-simplify.mjs"
+  },
+  "dependencies": {
+    "@spotify/basic-pitch": "^1.0.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tensorflow/tfjs": "^4.22.0",
+    "vite": "^6.4.6"
+  },
+  "private": true,
+  "type": "module"
+}
