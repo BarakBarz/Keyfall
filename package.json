@@ -1,6 +1,6 @@
 {
   "name": "keyfall",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Keyfall: a Hebrew piano game for kids",
   "scripts": {
     "predev": "node scripts/copy-model.mjs",
@@ -8,7 +8,7 @@
     "prebuild": "node scripts/copy-model.mjs",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node scripts/test-simplify.mjs && node scripts/test-speed.mjs"
+    "test": "node scripts/test-simplify.mjs && node scripts/test-speed.mjs && node scripts/test-buddy.mjs"
   },
   "dependencies": {
     "@spotify/basic-pitch": "^1.0.1",

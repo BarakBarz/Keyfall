@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { simplify, LEVELS } from './simplify.js';
 import { installSpeed } from './features/speed.js';
+import { installBuddy } from './features/buddy.js';
 
 const $ = (s) => document.querySelector(s);
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -192,6 +193,7 @@ window.startSong = function (i) {
 
 /* ---------- 2.1 features (each wraps the globals above) ---------- */
 installSpeed();
+installBuddy();
 
 /* ---------- upload: MIDI as before, audio turned into notes here ---------- */
 const plainOpen = window.openFile;
