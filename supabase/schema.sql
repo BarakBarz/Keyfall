@@ -1,4 +1,4 @@
--- Keyfall tables (already applied to the Supabase project as migration "keyfall_tables").
+-- Keyfall tables (applied to the "keyfall" Supabase project as migration "keyfall_tables").
 -- Each signed-in account reads and changes only its own rows.
 create table public.keyfall_songs (
   id uuid primary key default gen_random_uuid(),
