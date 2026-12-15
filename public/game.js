@@ -503,7 +503,7 @@ function showHome(){
   b.className='sc';b.style.setProperty('--h',(i*53+10)%360);
   b.innerHTML='<span class="em">'+s.e+'</span><b>'+s.n+'</b><span class="stars">'+'⭐'.repeat(st)+'☆'.repeat(3-st)+'</span>';
   b.onclick=()=>startSong(i);$('#cards').append(b)}catch(e){showErr('שיר '+i+': '+e.message)}});
- const v=document.createElement('p');v.style.cssText='font-size:11px;opacity:.6;text-align:center';v.textContent='גרסה 2.1';h.append(v)}
+ const v=document.createElement('p');v.style.cssText='font-size:11px;opacity:.6;text-align:center';v.textContent='גרסה 2.2';h.append(v)}
 loadManifest();
 
 rollDay();apply();theme();layout();showHome();requestAnimationFrame(frame);autoMic();initDb();
