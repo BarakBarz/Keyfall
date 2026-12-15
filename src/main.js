@@ -6,6 +6,8 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { simplify, LEVELS } from './simplify.js';
 import { installSpeed } from './features/speed.js';
 import { installBuddy } from './features/buddy.js';
+import { installQuests } from './features/quests.js';
+import { mergeProgress } from './progress-merge.js';
 
 const $ = (s) => document.querySelector(s);
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -74,10 +76,11 @@ window.save = function () {
 async function pullProgress() {
   const { data } = await sb.from('keyfall_progress').select('data').maybeSingle();
   const theirs = data && data.data;
-  // Keep whichever side has more stars, so progress is never lost.
-  if (theirs && (theirs.stars || 0) >= (S.stars || 0)) {
+  // The side with more stars is the base; quests, best stars per song and the like are combined from both.
+  if (theirs) {
     const my = S.my;
-    S = Object.assign({}, DEF, theirs, { my });
+    const mine = progressData();
+    S = Object.assign({}, DEF, mergeProgress(mine, theirs), { my });
     plainSave();
     apply();
   }
@@ -194,6 +197,7 @@ window.startSong = function (i) {
 /* ---------- 2.1 features (each wraps the globals above) ---------- */
 installSpeed();
 installBuddy();
+installQuests();
 
 /* ---------- upload: MIDI as before, audio turned into notes here ---------- */
 const plainOpen = window.openFile;
