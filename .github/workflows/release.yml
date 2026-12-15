@@ -1,0 +1,29 @@
+name: Release
+# After a successful deploy of main: a tag and a GitHub release for each package.json version that has none yet.
+# To release a new version, bump "version" in package.json in the PR. Nothing else is needed.
+on:
+  workflow_run:
+    workflows: ["Deploy to GitHub Pages"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: scripts/release-tags.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
