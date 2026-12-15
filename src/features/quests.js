@@ -140,10 +140,11 @@ function card() {
 function drawCard() {
   const old = $('#quests');
   if (old) old.remove();
-  const cards = $('#cards');
-  if (!cards || !$('#bk')) return;
+  // Above the song list: the journey map's island button, or the card grid.
+  const anchor = $('#island') || $('#cards');
+  if (!anchor || !$('#bk')) return;
   const c = card();
-  if (c) cards.before(c);
+  if (c) anchor.before(c);
 }
 
 function addStyle() {

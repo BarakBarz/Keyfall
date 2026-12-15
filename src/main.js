@@ -4,6 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { simplify, LEVELS } from './simplify.js';
+import { installJourney } from './features/journey.js';
 import { installSpeed } from './features/speed.js';
 import { installBuddy } from './features/buddy.js';
 import { installQuests } from './features/quests.js';
@@ -196,10 +197,13 @@ window.startSong = function (i) {
 };
 
 /* ---------- 2.1 features (each wraps the globals above) ---------- */
+installJourney(); // first: it replaces the home screen, and the others wrap it
 installSpeed();
 installBuddy();
 installQuests();
 installLoops();
+// game.js drew the first home screen before these modules loaded: draw it again as the map.
+if ($('#bk')) window.showHome();
 
 /* ---------- upload: MIDI as before, audio turned into notes here ---------- */
 const plainOpen = window.openFile;

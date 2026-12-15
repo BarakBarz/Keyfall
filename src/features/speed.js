@@ -113,7 +113,7 @@ function fasterOffer(v) {
 
 function markCards() {
   const best = S.slowBest || {};
-  document.querySelectorAll('#cards .sc, #cards .card').forEach((c) => {
+  document.querySelectorAll('#cards .sc, #cards .card, #map .stn').forEach((c) => {
     const name = c.querySelector('b');
     const stars = c.querySelector('.stars') || c.querySelector('span:last-child');
     if (!name || !stars || !best[name.textContent] || stars.querySelector('.slow')) return;
