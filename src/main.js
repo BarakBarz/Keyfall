@@ -4,6 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { simplify, LEVELS } from './simplify.js';
+import { installSpeed } from './features/speed.js';
 
 const $ = (s) => document.querySelector(s);
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -188,6 +189,9 @@ window.startSong = function (i) {
   const hands = $('#hands');
   if (hands && levelOf(curS) !== 'full') hands.style.display = 'none';
 };
+
+/* ---------- 2.1 features (each wraps the globals above) ---------- */
+installSpeed();
 
 /* ---------- upload: MIDI as before, audio turned into notes here ---------- */
 const plainOpen = window.openFile;
