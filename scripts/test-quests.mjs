@@ -16,7 +16,7 @@ assert.ok(seen.size > 5);
 for (let d = 1; d <= 28; d++) {
   const ids = pickQuests('2026-11-' + d, none);
   assert.equal(ids.length, 3);
-  for (const id of ids) assert.ok(['new', 'three', 'songs3'].includes(id), id);
+  for (const id of ids) assert.ok(['new', 'three', 'songs3', 'loop'].includes(id), id);
 }
 
 // questsFor keeps today's quests and replaces older ones.
@@ -56,5 +56,14 @@ assert.deepEqual(L.quests.done.sort(), ['fast', 'hand', 'level']);
 const P = { quests: { day: 'd', ids: ['new'], done: ['new'], p: [] } };
 for (let i = 0; i < 50; i++) completeQuests(P, { name: 's' + i, st: 1 });
 assert.equal(P.quests.p.length, 20);
+
+// The loop quest counts only loop practice, and loop practice counts nothing else.
+const Q = { stars: 0, quests: { day: 'd', ids: ['loop', 'new', 'three'], done: [], p: [] } };
+let rr = completeQuests(Q, { name: 'a', loopWon: true });
+assert.deepEqual(rr.newly.map((q) => q.id), ['loop']);
+assert.deepEqual(Q.quests.p, []);
+rr = completeQuests(Q, { name: 'a', st: 3 });
+assert.deepEqual(rr.newly.map((q) => q.id).sort(), ['new', 'three']);
+assert.equal(Q.stars, 8);
 
 console.log('quests: all checks passed');

@@ -46,6 +46,7 @@ const $ = (s) => document.querySelector(s);
 const counters = { hits: 0, wrong: 0 };
 let el = null;
 let hideTimer = null;
+let lastNotes = null;
 
 function addStyle() {
   const st = document.createElement('style');
@@ -92,6 +93,11 @@ function say(line) {
   el.classList.add('say', line.anim);
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => el.classList.remove('say', 'hop', 'tilt', 'dance'), 1500);
+}
+
+// Lets other features (loop practice) make the buddy speak.
+export function buddySay(text, anim = 'hop') {
+  say({ text, anim });
 }
 
 function parentsToggle() {
@@ -178,7 +184,11 @@ export function installBuddy() {
     const r = plainRestart.apply(this, arguments);
     counters.hits = 0;
     counters.wrong = 0;
-    if (go && playing && notes.length) say({ text: 'בוא נתחיל! אני איתך', anim: 'hop' });
+    // Only when new notes start (a new song or section), not on every repeat.
+    if (go && playing && notes.length && notes !== lastNotes) {
+      lastNotes = notes;
+      say({ text: 'בוא נתחיל! אני איתך', anim: 'hop' });
+    }
     return r;
   };
 
