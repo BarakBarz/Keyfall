@@ -16,7 +16,7 @@
 - `supabase/schema.sql` – הטבלאות `keyfall_songs` ו-`keyfall_progress`, כל חשבון רואה רק את השורות שלו.
 - `.github/workflows/ci.yml` – PR שאינו טיוטה ועבר את הבדיקות ממוזג לבד דרך `scripts/release.py`.
 - `.github/workflows/deploy.yml` – בונה ומפרסם ל-GitHub Pages, ואז יוצר תג ו-Release לגרסה חדשה ב-`package.json` וכותב את התוצאה ב-PR.
-- `.github/workflows/keep-awake.yml` – כמה קריאות קטנות ביום ל-Supabase, כדי שהשרת לא יושהה.
+- `.github/workflows/keep-awake.yml` – כמה קריאות קטנות ל-Supabase פעם בשבוע, כדי להקטין את הסיכוי שהשרת יושהה.
 
 ## הרצה מקומית
 ```

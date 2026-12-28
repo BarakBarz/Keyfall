@@ -1,6 +1,6 @@
 {
   "name": "keyfall",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "description": "Keyfall: a Hebrew piano game for kids",
   "scripts": {
     "predev": "node scripts/copy-model.mjs",
