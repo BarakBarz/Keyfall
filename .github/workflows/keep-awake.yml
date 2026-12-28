@@ -1,0 +1,26 @@
+name: Keep Supabase awake
+# Supabase pauses a free project after a week with too few database requests:
+# https://supabase.com/docs/guides/platform/free-project-pausing
+# GitHub turns schedules off in a public repo after 60 days with no repo activity. To turn it back on:
+# Actions > Keep Supabase awake > Enable workflow.
+on:
+  schedule:
+    - cron: '23 3,9,15,21 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/keep-awake.mjs', '.github/workflows/keep-awake.yml', 'src/config.js']
+permissions:
+  contents: read
+concurrency:
+  group: keep-awake
+  cancel-in-progress: false
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/keep-awake.mjs
