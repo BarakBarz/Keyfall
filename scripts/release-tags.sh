@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Creates a tag and a GitHub release for every version in package.json that has none yet.
 # Walks main's history (first parent, oldest first) and tags the commit where each version first appeared.
-# Run by .github/workflows/release.yml. DRY_RUN=1 prints what it would do.
+# Run by scripts/release.py tag, from .github/workflows/deploy.yml. DRY_RUN=1 prints what it would do.
 set -euo pipefail
 
 prev=""
