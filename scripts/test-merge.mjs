@@ -77,6 +77,23 @@ const D2 = '2026-12-15';
   assert.deepEqual(m.loops.b.full, { miss: [3] });
 }
 
+// looks: the later choice wins in each journey, also from the side with fewer stars.
+{
+  const few = { stars: 1, looks: { first: { look: 'flow', at: 20 }, kids: { look: 'today', at: 1 } } };
+  const many = { stars: 90, looks: { first: { look: 'night', at: 10 }, kids: { look: 'night', at: 2 } } };
+  const want = { first: { look: 'flow', at: 20 }, kids: { look: 'night', at: 2 } };
+  assert.deepEqual(mergeProgress(few, many).looks, want);
+  assert.deepEqual(mergeProgress(many, few).looks, want);
+  assert.equal(mergeProgress(few, many).stars, 90);
+  // One side only: the other phone has an old version, or nothing was picked there yet.
+  for (const other of [{ stars: 0 }, { stars: 200 }]) {
+    assert.deepEqual(mergeProgress(few, other).looks, few.looks);
+    assert.deepEqual(mergeProgress(other, few).looks, few.looks);
+  }
+  // Nothing picked anywhere: no empty field is added.
+  assert.ok(!('looks' in mergeProgress({ stars: 1 }, { stars: 2 })));
+}
+
 // Bad or missing input never throws and keeps the other side.
 {
   assert.deepEqual(mergeProgress({ stars: 3 }, null), { stars: 3 });

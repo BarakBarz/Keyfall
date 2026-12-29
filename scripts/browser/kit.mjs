@@ -5,7 +5,7 @@ import http from 'http';
 import path from 'path';
 import { chromium } from 'playwright-core';
 
-const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', css: 'text/css' };
+const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', css: 'text/css', webp: 'image/webp' };
 export const SHOTS = 'shots';
 
 export async function serve(root) {

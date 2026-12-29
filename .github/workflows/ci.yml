@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [songs, install, back, journeys]
+        check: [songs, install, back, journeys, looks, looks-sync]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
