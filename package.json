@@ -1,12 +1,13 @@
 {
   "name": "keyfall",
-  "version": "2.5.3",
+  "version": "2.6.0",
   "description": "Keyfall: a Hebrew piano game for kids",
   "scripts": {
     "predev": "node scripts/copy-model.mjs",
     "dev": "vite",
     "prebuild": "node scripts/copy-model.mjs",
     "build": "vite build",
+    "postbuild": "node scripts/build-sw.mjs",
     "preview": "vite preview",
     "test": "node scripts/run-tests.mjs"
   },

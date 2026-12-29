@@ -2,6 +2,13 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Keyfall - piano practice</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-180.png">
+<meta name="apple-mobile-web-app-title" content="Keyfall">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#32275f" media="(prefers-color-scheme:dark)">
+<script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.kfInstall=e;dispatchEvent(new Event('kfinstall'))})</script>
 <style>
 :root{--bg:#e8ebf1;--lane:#d8dde8;--ink:#1d2330;--dim:#5d6677;--L:#2f6fe0;--R:#d98a12;--ok:#1f9d63;--bad:#d64545;--white:#fbfbf9;--black:#1b1e26;--panel:#f6f7fa;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151b;--lane:#1a1e27;--ink:#eceae4;--dim:#8d93a1;--L:#4f9dff;--R:#f2b24a;--ok:#6fd49a;--bad:#ff6b6b;--white:#e9e7e1;--black:#0d0f13;--panel:#1e222b}}
