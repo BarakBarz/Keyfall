@@ -21,12 +21,22 @@ await run('journeys', async (t) => {
   check((await page.locator('#world .flag').count()) === 0, 'no flags at the start');
   check((await text('#goOn')).includes('יונתן הקטן'), 'the button leads to the first song');
   await t.shot('world');
+  // The names and pictures of the islands stay apart, and the way on is in sight without scrolling.
+  const crowded = () => page.evaluate(() => {
+    const parts = [...document.querySelectorAll('#world .isl')].map((b) => [...b.children].map((c) => c.getBoundingClientRect()));
+    const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    return parts.some((x, i) => parts.some((y, k) => k > i && x.some((a) => y.some((b) => hit(a, b)))));
+  });
+  check(!(await crowded()), 'the islands do not touch each other');
+  check(await page.evaluate(() => document.querySelector('#homeRow').getBoundingClientRect().bottom <= innerHeight), 'the whole home screen fits a common phone');
   await t.layout('the world map');
   await page.setViewportSize({ width: 320, height: 568 });
   await t.layout('the world map on a small phone');
+  check(!(await crowded()), 'also on a small phone');
   await t.shot('world-small');
   await page.setViewportSize({ width: 844, height: 390 });
   await t.layout('the world map on its side');
+  check(!(await crowded()), 'also on its side');
   await t.shot('world-side');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark' });
