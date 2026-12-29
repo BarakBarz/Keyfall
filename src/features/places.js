@@ -1,8 +1,9 @@
 // Leaving a song goes back to where it was opened from, finishing a journey is celebrated, and the screen that shows is redrawn when songs or stars arrive.
 // Installed after the features that draw the song screen and the result.
-/* global S, SONGS, curS, stopPv */
+/* global S, SONGS, curS, stopPv, save */
 import { journeyById, journeyOf, songsOf, isDone, nextJourney } from '../journeys.js';
 import { settle, place } from '../origin.js';
+import { tripOf } from '../trip.js';
 import { openJourney, setLastJourney } from './journey.js';
 import { openSongbook } from './songbook.js';
 import { MINE } from './my-songs.js';
@@ -14,7 +15,11 @@ function goBack() {
   if (p && p.journey) openJourney(p.journey); else openSongbook((p && p.book) || MINE);
 }
 
-const done = (id) => !!id && isDone(songsOf(id, SONGS), S.songs);
+const done = (id) => !!id && isDone(songsOf(id, SONGS), tripOf(S));
+
+// Whether the open song moves its journey on: opened from the map or the continue button, not from the book.
+// The starter songs are not in the book, so they always do. id: the journey of the song, null for an upload.
+const counts = (id) => !!id && (id === 'first' || (place() || {}).journey === id);
 
 function celebrate(id) {
   setLastJourney(id);
@@ -25,7 +30,7 @@ function celebrate(id) {
   p.textContent = '🏁 סיימת את המסע "' + journeyById(id).name + '"!';
   again.before(p);
   again.hidden = true;
-  const to = nextJourney(id, SONGS, S.songs);
+  const to = nextJourney(id, SONGS, tripOf(S));
   if (to) {
     const b = document.createElement('button');
     b.id = 'jnext';
@@ -53,9 +58,12 @@ export function installPlaces() {
 
   const plainFinish = window.finish;
   window.finish = function () {
+    // Practising a part is not the whole song. Asked first: #toHome may be there from an earlier result.
+    if ($('#loopbar.on')) return plainFinish.apply(this, arguments);
     const id = journeyOf(curS, SONGS);
     const before = done(id);
     const r = plainFinish.apply(this, arguments);
+    if (counts(id)) { tripOf(S)[curS.n] = 1; save(); }
     const home = $('#toHome');
     if (!home) return r;
     if (!before && done(id)) { celebrate(id); return r; }

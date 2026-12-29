@@ -12,10 +12,11 @@ let look = null; // its drawing, or null for the ordinary one
 
 // What a look sees. The looks may keep their own things here too.
 const g = {
-  notes: [], room: [], next: [], lo: 0, hi: 0, span: 1, // the song
+  notes: [], room: [], next: [], long: [], lo: 0, hi: 0, span: 1, // the song
   pos: 0, playing: false, labels: true, pressed: new Set(), // from the game
   all: 1, done: 0, over: false, // notes that light, how many did, and whether the song ended
   now: 0, fx: [], // seconds, and what happened just now: { k: 'hit' or 'wrong', m, at, i }
+  holds: new Map(), // note -> { auto, up }: long notes after their hit. auto: heard by the microphone, up: when the finger left
   W: 0, H: 0, ky: 0, kh: 0, dpr: 1, win: null, aim: null, count: 1, keys: [], // places
   images: {}, art: false, // art: all the pictures are here
   lite: false, // a slow phone: only what is needed
@@ -51,7 +52,7 @@ const ready = () => Object.values(g.images).every((i) => i.complete && i.natural
 function takeSong() {
   if (source !== notes) {
     source = notes;
-    Object.assign(g, measure(notes), { win: null, aim: null, fx: [], lite: false });
+    Object.assign(g, measure(notes), { win: null, aim: null, fx: [], holds: new Map(), lite: false });
     carried = 0;
     frameTime = 0;
   }
@@ -85,9 +86,26 @@ function makeRoom(on) {
   window.layout();
 }
 
+/* ---------- long notes ---------- */
+// The game does not say which note was hit: it is the one on this key that is nearest in time.
+function hold(m, auto, at) {
+  let best = -1;
+  notes.forEach((n, i) => {
+    if (n.m !== m || n.h !== 1 || n.ctx || g.holds.has(n)) return;
+    if (best < 0 || Math.abs(n.t - pos) < Math.abs(notes[best].t - pos)) best = i;
+  });
+  for (const [n, h] of g.holds) if (n.m === m && h.up === null) h.up = at; // the same key again ends the note before
+  if (best >= 0 && g.long[best]) g.holds.set(notes[best], { auto, up: null });
+}
+
+// The microphone hears only the start of a sound, so its notes run to their end by themselves.
+function checkHolds(now) {
+  for (const [n, h] of g.holds) if (!h.auto && h.up === null && !pressed.has(n.m)) h.up = now;
+}
+
 /* ---------- drawing ---------- */
 function tell() { // for the browser checks
-  const d = { look: entry.id, art: g.art ? 'flow' : 'code', lit: g.shown, lights: g.lights.length };
+  const d = { look: entry.id, art: g.art ? 'flow' : 'code', lit: g.shown, lights: g.lights.length, held: g.heldNow || 0 };
   for (const k in d) if (cv.dataset[k] !== String(d[k])) cv.dataset[k] = d[k];
 }
 
@@ -102,6 +120,7 @@ function drawLook() {
     if (pos > 0 && frameTime > SLOW) g.lite = true;
   }
   g.fx = g.fx.filter((f) => now - f.at < 1.2);
+  checkHolds(now);
   fit();
   slide(g, dt);
   look.draw(cx, g);
@@ -132,7 +151,7 @@ export function useLook(e) {
   document.body.classList.toggle('look-on', !!look);
   document.body.classList.remove('look-bar');
   $('#cvw').style.background = look ? look.back : '';
-  for (const k of ['look', 'art', 'lit', 'lights']) delete cv.dataset[k];
+  for (const k of ['look', 'art', 'lit', 'lights', 'held']) delete cv.dataset[k];
   window.layout();
 }
 
@@ -176,8 +195,10 @@ body.look-bar #buddy{top:64px}
     const early = wanted(g).some((n) => n.m === m); // the right key a moment too soon is not a mistake
     const r = plainPress.apply(this, arguments);
     const at = performance.now() / 1000;
-    if (score.hit > before) g.fx.push({ k: 'hit', m, at, i: carried + score.hit - 1 });
-    else if (!quiet && playing && !early) g.fx.push({ k: 'wrong', m, at });
+    if (score.hit > before) {
+      g.fx.push({ k: 'hit', m, at, i: carried + score.hit - 1 });
+      hold(m, !!quiet, at);
+    } else if (!quiet && playing && !early) g.fx.push({ k: 'wrong', m, at });
     return r;
   };
 
@@ -186,6 +207,7 @@ body.look-bar #buddy{top:64px}
     if (look) {
       carried = looping() && source === notes ? carried + hits() : 0;
       g.fx = [];
+      g.holds.clear();
     }
     return plainRestart.apply(this, arguments);
   };

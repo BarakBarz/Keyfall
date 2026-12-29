@@ -4,7 +4,7 @@ export const VW = 320; // map drawing width (scaled to the screen)
 export const GAP = 120; // height per station
 export const PAD = 70;
 
-// songs: station names in order. best: S.songs. Returns true for each locked station.
+// songs: station names in order. best: the songs passed in the journey (trip.js). Returns true for each locked station.
 export function locks(names, best) {
   const b = best || {};
   return names.map((n, i) => i > 0 && !(Number(b[n]) > 0) && !(Number(b[names[i - 1]]) >= 1));

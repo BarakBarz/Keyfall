@@ -2,6 +2,7 @@
 // The side with more stars is the base, as before, so stars and stickers never go down.
 // Progress that only grows is then combined from both sides, so nothing done on one phone is lost on the other.
 import { mergeLooks } from './looks/choice.js';
+import { mergeTrips } from './trip.js';
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 
@@ -73,6 +74,8 @@ export function mergeProgress(local, remote) {
   const out = { ...base };
   // speeds, levels, hands, buddy and the rest come from the base.
   out.songs = maxSongs(local.songs, remote.songs);
+  // From the whole progress and not from out: a side with no trip is worked out from its own stars.
+  if (local.trip || remote.trip) out.trip = mergeTrips(local, remote);
   if (local.loops || remote.loops) out.loops = maxLoops(local.loops, remote.loops);
   if (local.qStickers || remote.qStickers) out.qStickers = union(base.qStickers, remoteBase ? local.qStickers : remote.qStickers);
   const q = remoteBase ? mergeQuests(remote.quests, local.quests) : mergeQuests(local.quests, remote.quests);

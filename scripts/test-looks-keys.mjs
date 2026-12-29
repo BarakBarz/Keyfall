@@ -35,6 +35,14 @@ assert.deepEqual([62, 64, 65, 67, 69, 71, 72, 84, 48].map((m) => wi(m) - wi(60))
   assert.equal(r.next[2], 0.5);
 }
 
+// Long notes: against the usual note of the song, and any note of more than a second.
+{
+  const long = (ds) => measure(ds.map((d, i) => ({ m: 60 + i, t: i * 3, d, h: 0 }))).long;
+  assert.deepEqual(long([0.6, 0.6, 1.2, 0.3]), [false, false, true, false]);
+  assert.deepEqual(long([0.3, 0.3, 0.45, 0.6]), [false, false, true, true]);
+  assert.deepEqual(long([2, 2, 2]), [true, true, true]);
+}
+
 // Plays a song to its end. Returns how often the keys moved and the longest wait for a key.
 function play(what, notes, W) {
   const g = game(notes);

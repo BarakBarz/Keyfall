@@ -2,6 +2,7 @@
 // Rule zero: a merge never lowers stars, best stars per song, or stickers.
 import assert from 'assert/strict';
 import { mergeProgress, dayNum } from '../src/progress-merge.js';
+import { songsOf } from '../src/journeys.js';
 
 const D1 = '2026-12-14';
 const D2 = '2026-12-15';
@@ -92,6 +93,23 @@ const D2 = '2026-12-15';
   }
   // Nothing picked anywhere: no empty field is added.
   assert.ok(!('looks' in mergeProgress({ stars: 1 }, { stars: 2 })));
+}
+
+// trip: songs passed in a journey on either phone. A side from before the trip is worked out from its own stars.
+{
+  const [k0, k1, k2, k3] = songsOf('kids', []).map((s) => s.key);
+  const few = { stars: 2, songs: { [k0]: 1, [k3]: 1 }, trip: { [k0]: 1 } };
+  const many = { stars: 90, songs: { [k0]: 3, [k1]: 3, [k3]: 3 } };
+  for (const m of [mergeProgress(few, many), mergeProgress(many, few)]) {
+    assert.deepEqual(m.trip, { [k0]: 1, [k1]: 1 }, 'the star after the gap opens nothing');
+    assert.deepEqual(m.songs, { [k0]: 3, [k1]: 3, [k3]: 3 }, 'and is still a star');
+  }
+  // The stars of both phones together have no gap, but no phone passed the third song in the journey.
+  const a = { stars: 1, songs: { [k0]: 1, [k1]: 1 }, trip: { [k0]: 1, [k1]: 1 } };
+  assert.deepEqual(mergeProgress(a, { stars: 5, songs: { [k2]: 3 }, trip: {} }).trip, a.trip);
+  assert.deepEqual(mergeProgress(a, { stars: 5, songs: { [k2]: 3 } }).trip, a.trip);
+  // Two phones from before the trip: it is worked out when the home screen is drawn.
+  assert.ok(!('trip' in mergeProgress({ stars: 1 }, { stars: 2 })));
 }
 
 // Bad or missing input never throws and keeps the other side.
