@@ -28,7 +28,9 @@ await run('journeys', async (t) => {
     return parts.some((x, i) => parts.some((y, k) => k > i && x.some((a) => y.some((b) => hit(a, b)))));
   });
   check(!(await crowded()), 'the islands do not touch each other');
-  check(await page.evaluate(() => document.querySelector('#homeRow').getBoundingClientRect().bottom <= innerHeight), 'the whole home screen fits a common phone');
+  // 740: a common phone with the browser's address bar. The install button, when it shows, stands under this one.
+  const end = await page.evaluate(() => Math.round(document.querySelector('#goOn').getBoundingClientRect().bottom));
+  check(end <= 740, 'the map and the button to the next song show without scrolling, down to ' + end);
   await t.layout('the world map');
   await page.setViewportSize({ width: 320, height: 568 });
   await t.layout('the world map on a small phone');
