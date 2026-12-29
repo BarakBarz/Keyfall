@@ -430,7 +430,7 @@ async function initDb(){
   if(S.my&&S.my.length&&!S.migrated){try{let i=0;for(const s of S.my)await col.doc(newId('m')).set({name:s[0],n:s[1].flat(),at:Date.now()+(i++)});S.migrated=true;save()}catch(e){}}
   DBU=col;
   col.orderBy('at','asc').onSnapshot(snap=>{remote=snap.docs.map(d=>{const x=d.data()||{};return [x.name||'שיר',unpack(x.n||[]),d.id]});
-   if($('#bk'))showHome();if(!$('#pm').hidden&&!$('#pmb').hidden)renderMy()},()=>{});
+   refresh();if(!$('#pm').hidden&&!$('#pmb').hidden)renderMy()},()=>{});
  }catch(e){}}
 async function addMy(name,arr){
  if(DBU){const flat=arr.flat();if(JSON.stringify(flat).length>240000)throw Error('השיר גדול מדי לשמירה.');
@@ -492,9 +492,10 @@ async function loadManifest(){
   const out=[];
   for(const x of j){if(!x||typeof x.name!=='string'||typeof x.file!=='string')continue;
    try{const rb=await fetch('songs/'+x.file.replace(/^\/+/,''));if(!rb.ok)continue;const notes=parseMidi(await rb.arrayBuffer());if(notes.length)out.push({name:x.name,emoji:x.emoji,notes})}catch(e){}}
-  FILES=out;if($('#bk'))showHome()}catch(e){}}
+  FILES=out;refresh()}catch(e){}}
 
 /* home screen as responsive, colourful song cards */
+function refresh(){if($('#bk'))showHome()} // draws the screen again when songs arrive; src/features/places.js adds the other screens
 function showHome(){
  playing=false;$('#res').style.display='none';const h=$('#home');
  h.innerHTML='<h1>בוא נשחק בפסנתר! 🎹</h1><button id="bk" class="card" style="width:100%;max-width:520px;min-height:60px"></button><div id="cards" class="sgrid"></div>';
@@ -504,7 +505,7 @@ function showHome(){
   b.className='sc';b.style.setProperty('--h',(i*53+10)%360);
   b.innerHTML='<span class="em">'+s.e+'</span><b>'+s.n+'</b><span class="stars">'+'⭐'.repeat(st)+'☆'.repeat(3-st)+'</span>';
   b.onclick=()=>startSong(i);$('#cards').append(b)}catch(e){showErr('שיר '+i+': '+e.message)}});
- const v=document.createElement('p');v.style.cssText='font-size:11px;opacity:.6;text-align:center';v.textContent='גרסה 2.6';h.append(v)}
+ const v=document.createElement('p');v.style.cssText='font-size:11px;opacity:.6;text-align:center';v.textContent='גרסה 2.7';h.append(v)}
 loadManifest();
 
 rollDay();apply();theme();layout();showHome();requestAnimationFrame(frame);autoMic();initDb();

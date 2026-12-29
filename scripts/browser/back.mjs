@@ -36,19 +36,24 @@ await run('back', async (t) => {
   await page.click('#bookBack');
   await at('#bookOpen', 'the book button back to the map'); await kf(0);
 
-  for (const [open, screen] of [['#island', '#islBack'], ['#bk', '#bkb']]) {
+  for (const [open, screen] of [['#world [data-j=kids]', '#toWorld'], ['#bookOpen', '#bookBack'], ['#bk', '#bkb']]) {
     await page.click(open); await at(screen, open + ' opens');
     await back(); await at('#bookOpen', 'back from ' + screen);
   }
 
-  // A song from the map, its result, and practising one part.
+  // A song from a journey, its result, and practising one part.
+  await page.click('#world [data-j=first]');
+  await kf(1);
   await page.locator('#map .stn:not(.locked)').first().click();
   await page.waitForSelector('#pvg');
-  await kf(1);
+  await kf(2);
+  await back(); await at('#jhead', 'back from the song: the journey'); await kf(1);
+  await page.locator('#map .stn:not(.locked)').first().click();
   await page.click('#pvg');
   await page.evaluate(() => { score = { hit: 9, miss: 1, wrong: 0, combo: 0, best: 9 }; finish(); });
   await page.waitForSelector('#toHome');
-  await back(); await at('#bookOpen', 'back from a result: the map'); await kf(0);
+  await back(); await at('#jhead', 'back from a result: the journey'); await kf(1);
+  await back(); await at('#bookOpen', 'back again: the world map'); await kf(0);
   await page.click('#bookOpen');
   await page.click('#bookTabs [data-t=folk]');
   await page.locator('#cards .sc').first().click();

@@ -5,11 +5,13 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { simplify, LEVELS } from './simplify.js';
 import { installJourney } from './features/journey.js';
+import { installWorld } from './features/world.js';
 import { installSpeed } from './features/speed.js';
 import { installBuddy } from './features/buddy.js';
 import { installQuests } from './features/quests.js';
 import { installLoops } from './features/loop-mode.js';
 import { installSongbook } from './features/songbook.js';
+import { installPlaces } from './features/places.js';
 import { installInstall } from './features/install.js';
 import { installBackground } from './features/background.js';
 import { installBackButton } from './features/back-button.js';
@@ -104,7 +106,7 @@ async function onUser(u) {
   if (!changed) return;
   joined = false;
   await syncAccount();
-  if ($('#bk')) window.showHome();
+  window.refresh();
 }
 
 let syncing = false; // two at once would upload the same local song twice
@@ -129,7 +131,7 @@ async function syncAccount() {
 async function rejoin() {
   if (!user || joined || syncing || document.hidden || navigator.onLine === false) return;
   await syncAccount();
-  if ($('#bk')) window.showHome();
+  window.refresh();
 }
 addEventListener('online', rejoin);
 document.addEventListener('visibilitychange', rejoin);
@@ -223,12 +225,14 @@ window.startSong = function (i) {
 };
 
 /* ---------- 2.1 features (each wraps the globals above) ---------- */
-installJourney(); // first: it replaces the home screen, and the others wrap it
+installJourney();
+installWorld(); // before the rest: it replaces the home screen, and the others wrap it
 installSpeed();
 installBuddy();
 installQuests();
 installLoops();
 installSongbook();
+installPlaces();
 installInstall();
 installBackground();
 // game.js drew the first home screen before these modules loaded: draw it again as the map.
