@@ -128,6 +128,22 @@ await run('looks-birds', async (t) => {
   await page.click('#again');
   await t.until(() => playing && pos < 0 && cv.dataset.held === '0' && cv.dataset.flying === '0', 'playing again starts clean');
 
+  /* ---------- the microphone is on, and the key is pressed late ---------- */
+  // Then the clock runs 0.3 seconds past the note that waits, so the same note after it is nearer in time.
+  await load1('חוזרים', [[67, 0, 0.27, 1], [67, 0.29, 0.27, 1], [65, 0.58, 0.55, 1], [65, 1.16, 0.27, 1], [64, 1.3, 0.27, 1], [65, 1.45, 2.2, 1]]);
+  await page.evaluate(() => { window.plainTick = micTick; window.micTick = () => {}; an = {}; }); // on, and hears nothing
+  const order = [];
+  for (let k = 0; k < 6; k++) {
+    await page.waitForFunction(() => { const n = notes.find((x) => !x.h); return pos >= n.t + 0.29; });
+    if (k === 0 || k === 3) await t.shot('late-' + k);
+    await down(await page.evaluate((i) => ({ i: notes.findIndex((n) => !n.h), m: notes[i].m }), k)).catch(() => {});
+    await page.mouse.up();
+    order.push(await page.evaluate(() => notes.map((n) => n.h).join('')));
+    if (order[k] !== '1'.repeat(k + 1).padEnd(6, '0')) break;
+  }
+  check(order.length === 6 && order[5] === '111111', 'late presses play the notes in their order ' + order.join(' '));
+  await page.evaluate(() => { an = null; window.micTick = plainTick; });
+
   /* ---------- two hands: the song waits for the other hand ---------- */
   await load1('שתי ידיים', [[48, 0, 2.2, 0], [64, 0, 0.55, 1], [65, 0.6, 0.55, 1], [67, 1.2, 0.55, 1], [64, 1.8, 0.55, 1], [48, 2.4, 2.2, 0], [60, 2.4, 0.55, 1]]);
   await turn(SIDE);

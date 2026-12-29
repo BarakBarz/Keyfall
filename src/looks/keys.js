@@ -52,6 +52,13 @@ export function nextTime(g) {
   return n ? n.t : null;
 }
 
+// How far the picture is behind the clock. With the microphone the clock runs a little past the note it waits for,
+// and in the picture that note waits at the line, with the next ones at their distance behind it. After the hit the picture catches up.
+export function lagOf(lag, pos, next, dt) {
+  const left = lag * Math.exp(-dt * 7);
+  return Math.max(next === null ? 0 : pos - next, left < 0.002 ? 0 : left, 0);
+}
+
 // The notes to play now: the next one, with the rest of its chord.
 export function wanted(g) {
   const t = nextTime(g);

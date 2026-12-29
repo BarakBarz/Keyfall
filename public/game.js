@@ -81,7 +81,7 @@ function press(m,q){
  if(pressed.has(m))return;pressed.add(m);if(!q)voices[m]=on(m);const P=pos-lagNow*speed;lastAct=performance.now();
  let best=null;
  for(const n of notes){if(n.m!==m||n.h)continue;const d=n.t-P;
-  if(mode==='learn'?d<=(q?.3:.25)*Math.max(1,speed):Math.abs(d)<=(q?.45:.25)*Math.max(1,speed)){if(!best||Math.abs(d)<Math.abs(best.t-P))best=n}}
+  if(mode==='learn'?d<=(q?.3:.25)*Math.max(1,speed):Math.abs(d)<=(q?.45:.25)*Math.max(1,speed)){if(!best||mode!=='learn'&&Math.abs(d)<Math.abs(best.t-P))best=n}} // learn: the song waits for the first one, also when the next is nearer
  if(!best){if(!q&&!notes.some(n=>!n.h&&n.m===m)){score.wrong++;score.combo=0;flash('נסה שוב','dim')}return}
  const d=Math.abs(best.t-P);best.h=1;navigator.vibrate&&navigator.vibrate(12);score.hit++;score.combo++;score.best=Math.max(score.best,score.combo);
  flash(mode==='learn'||d<.08?'מעולה!':'יפה!','ok');
