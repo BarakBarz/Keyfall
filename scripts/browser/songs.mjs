@@ -10,6 +10,7 @@ await run('songs', async (t) => {
   check((await page.locator('#map .stn.locked').count()) > 0, 'the map still has locked stations');
   check((await page.textContent('#bookOpen')).includes(String(BOOK.length)), 'the book button shows the number of songs');
   await t.shot('map');
+  await t.layout('the map');
 
   await page.click('#bookOpen');
   for (const topic of TOPICS) {
@@ -18,8 +19,11 @@ await run('songs', async (t) => {
     const want = BOOK.filter((s) => s.topic === topic.id).map((s) => s.name);
     check(names.join() === want.join(), `${topic.id}: ${want.length} songs`);
     await t.shot('book-' + topic.id);
+    await t.layout('the tab ' + topic.id);
   }
-  check(await page.evaluate(() => { const h = document.querySelector('#home'); return h.scrollWidth <= h.clientWidth; }), 'the book is not wider than the phone');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await t.layout('the book on a small phone');
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // Each song opens, has notes at both levels, and fits the levels it offers.
   let bad = [];
@@ -45,6 +49,7 @@ await run('songs', async (t) => {
   await page.click('#bookTabs [data-t=kids]');
   await page.locator('#cards .sc').first().click();
   await t.shot('song');
+  await t.layout('the song screen');
   await page.click('#pvb');
   check(await page.evaluate(() => pvOn), 'listening first works');
   await page.click('#pvg');

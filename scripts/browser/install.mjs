@@ -23,6 +23,7 @@ await run('install', async (t) => {
   await offer();
   await page.waitForSelector('#instGo');
   await t.shot('button');
+  await t.layout('the map with the install button');
   await page.click('#instGo');
   await t.until(() => window.asked === 1 && !document.querySelector('#inst'), 'the button opens the install dialog once');
   await offer();
@@ -47,7 +48,8 @@ await run('install', async (t) => {
   await t.until(() => playing && pos > -1.5, 'a book song plays with no internet');
   await page.evaluate(() => document.querySelector('#bHome').click());
   await page.click('#island');
-  check((await page.textContent('#home')).includes('אין אינטרנט'), 'the island explains there is no internet');
+  const island = await page.evaluate(() => [navigator.onLine, document.querySelector('#home').innerText]);
+  check(island[1].includes('אין אינטרנט'), 'the island explains there is no internet ' + JSON.stringify(island));
   await t.shot('offline');
   await page.evaluate(() => document.querySelector('#islBack').click());
   await page.goto(site.url + '?code=abc');
@@ -75,6 +77,7 @@ await run('install', async (t) => {
   check(!(await page.evaluate(() => window.kfNew)), 'a reload alone keeps one whole version');
   await t.until(() => !!document.querySelector('#fresh'), 'the map offers the new version');
   await t.shot('update');
+  await t.layout('the map with the update button');
   await page.click('#fresh button');
   await t.until(() => window.kfNew === 1 && !!document.querySelector('#bookOpen'), 'one tap moves to the new version');
   await t.until(() => !document.querySelector('#fresh'), 'the offer is gone');

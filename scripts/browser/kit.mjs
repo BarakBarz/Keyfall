@@ -54,6 +54,28 @@ export async function run(name, scenario) {
       return ok;
     },
     shot: (n) => page.screenshot({ path: path.join(SHOTS, `${name}-${n}.png`) }),
+    // What a look at the screen would catch: nothing wider than the phone, cut, too small to press, or covered.
+    async layout(what) {
+      const bad = await page.evaluate(() => {
+        const out = [];
+        const h = document.querySelector('#home');
+        const wide = document.documentElement.clientWidth;
+        if (h.scrollWidth > h.clientWidth) out.push('wider than the phone');
+        for (const b of h.querySelectorAll('button')) {
+          const name = b.id || b.textContent.trim().slice(0, 20);
+          b.scrollIntoView({ block: 'center', inline: 'center' });
+          const r = b.getBoundingClientRect();
+          if (r.height < 40 || r.width < 40) out.push(`${name}: small ${Math.round(r.width)}x${Math.round(r.height)}`);
+          if (r.left < -1 || r.right > wide + 1) out.push(`${name}: outside the screen`);
+          if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 4) out.push(`${name}: text is cut`);
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!top || !(b.contains(top) || top.contains(b))) out.push(`${name}: covered by ${top && (top.id || top.className || top.tagName)}`);
+        }
+        h.scrollTop = 0;
+        return out;
+      });
+      t.check(!bad.length, `${what} looks right ${bad.join(' | ')}`);
+    },
     async home() {
       await page.goto(site.url);
       await page.waitForSelector('#bookOpen');

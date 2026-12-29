@@ -82,7 +82,10 @@ await run('back', async (t) => {
   check(await page.evaluate(() => !an), 'a microphone that was off stays off');
 
   // iPhone: no install dialog there, so an explanation.
-  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' });
+    addEventListener('beforeinstallprompt', (e) => e.stopImmediatePropagation()); // Chrome offers it here; an iPhone never does
+  });
   await page.reload();
   await page.waitForSelector('#instGo');
   await page.click('#instGo');
