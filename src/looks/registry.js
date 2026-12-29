@@ -3,10 +3,12 @@
 // The id is saved in the account, so it stays the same for good.
 import { DEFAULT } from './choice.js';
 import { nightIsland } from './night-island/index.js';
+import { pixelBirds } from './pixel-birds/index.js';
 
 export const LOOKS = [
   { id: DEFAULT, name: 'רגיל', look: null }, // the drawing of game.js
   { id: 'night-island', name: 'אי בלילה', look: nightIsland },
+  { id: 'pixel-birds', name: 'תוכים בג׳ונגל', look: pixelBirds },
 ];
 
 export const thumbOf = (entry) => 'looks/' + entry.id + '/thumb.webp';

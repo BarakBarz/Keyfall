@@ -56,8 +56,10 @@ await run('looks-sync', async (t) => {
 
   // The account has more stars and an older choice: the later choice wins.
   row = { ...row, stars: 999, looks: { ...row.looks, first: { look: 'today', at: 5 } } };
+  n = writes;
   await page.reload();
   await t.until(() => S.stars === 999, 'the stars come from the account');
+  await wrote(n, 'and the phone joins again'); // it writes the row once more, and that must not cover the next change
   check((await lookOf('first')) === 'night-island', 'an old design does not come back');
 
   // Opened again after another phone changed it.
