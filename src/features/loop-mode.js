@@ -9,7 +9,7 @@ import { buddySay } from './buddy.js';
 
 const $ = (s) => document.querySelector(s);
 const GOOD = 0.9;
-const NEED = 3;
+export const NEED = 3; // good repeats that conquer a section
 
 let full = null; // the whole song (current level and hand), copied when the section picker opens
 let segs = [];

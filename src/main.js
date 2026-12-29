@@ -14,8 +14,10 @@ import { installSongbook } from './features/songbook.js';
 import { installPlaces } from './features/places.js';
 import { installInstall } from './features/install.js';
 import { installBackground } from './features/background.js';
+import { installLooks } from './features/look-picker.js';
 import { installBackButton } from './features/back-button.js';
 import { mergeProgress } from './progress-merge.js';
+import { mergeLooks, sameLooks } from './looks/choice.js';
 
 const $ = (s) => document.querySelector(s);
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -68,14 +70,35 @@ async function moveLocalSongs() {
 /* ---------- progress (stars, stickers, time, settings) ---------- */
 const plainSave = window.save;
 let pushTimer = null;
+let unsaved = false; // a save did not reach the account: rejoin tries it again
 function progressData() {
   const d = { ...S };
   delete d.my;
   return d;
 }
+// Brings the designs picked on other phones. false: no answer, or the account changed while waiting.
+async function takeLooks() {
+  const id = user.id;
+  const { data, error } = await sb.from('keyfall_progress').select('looks:data->looks').maybeSingle();
+  if (error || !joined || !user || user.id !== id) return false;
+  const looks = mergeLooks(S.looks, data && data.looks);
+  if (!sameLooks(S.looks, looks)) {
+    S.looks = looks;
+    plainSave(); // not save(): that would upload again, in a loop
+  }
+  return true;
+}
+async function upload() {
+  if (!user || !joined) return;
+  const { error } = await sb.from('keyfall_progress').upsert({ user_id: user.id, data: progressData(), updated_at: new Date().toISOString() });
+  if (error) unsaved = true;
+}
+// A save uploads all of S, so the designs in the account are read first: a phone with old data would cover a newer choice.
 async function pushProgress() {
   if (!user || !joined) return;
-  await sb.from('keyfall_progress').upsert({ user_id: user.id, data: progressData(), updated_at: new Date().toISOString() });
+  unsaved = false; // cleared before the wait, so a later save that fails meanwhile is not forgotten
+  if (await takeLooks()) await upload(); // upload checks the user again
+  else unsaved = true;
 }
 window.save = function () {
   const ok = plainSave();
@@ -95,7 +118,7 @@ async function pullProgress() {
     apply();
   }
   joined = true;
-  await pushProgress();
+  await upload(); // everything was read just now
 }
 
 /* ---------- sign in ---------- */
@@ -127,9 +150,16 @@ async function syncAccount() {
     remote = [];
   }
 }
-// Opened without internet: join the account when the connection is back, or when the app is opened again.
+// The connection is back, or the app is opened again. Not joined yet: join the account.
+// Joined: send a save that failed, and show the designs picked on another phone meanwhile.
 async function rejoin() {
-  if (!user || joined || syncing || document.hidden || navigator.onLine === false) return;
+  if (!user || syncing || document.hidden || navigator.onLine === false) return;
+  if (joined) {
+    const before = S.looks;
+    await (unsaved ? pushProgress() : takeLooks());
+    if (!sameLooks(before, S.looks)) window.refresh();
+    return;
+  }
   await syncAccount();
   window.refresh();
 }
@@ -233,6 +263,7 @@ installQuests();
 installLoops();
 installSongbook();
 installPlaces();
+installLooks();
 installInstall();
 installBackground();
 // game.js drew the first home screen before these modules loaded: draw it again as the map.

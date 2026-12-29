@@ -1,6 +1,7 @@
 // Merges two copies of the game progress (S): the one on this phone and the one in the account.
 // The side with more stars is the base, as before, so stars and stickers never go down.
 // Progress that only grows is then combined from both sides, so nothing done on one phone is lost on the other.
+import { mergeLooks } from './looks/choice.js';
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 
@@ -76,5 +77,7 @@ export function mergeProgress(local, remote) {
   if (local.qStickers || remote.qStickers) out.qStickers = union(base.qStickers, remoteBase ? local.qStickers : remote.qStickers);
   const q = remoteBase ? mergeQuests(remote.quests, local.quests) : mergeQuests(local.quests, remote.quests);
   if (q) out.quests = q;
+  // The design of each journey: the later choice, whichever side has more stars.
+  if (local.looks || remote.looks) out.looks = mergeLooks(local.looks, remote.looks);
   return out;
 }
