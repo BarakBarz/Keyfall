@@ -1,5 +1,5 @@
 // The journeys: the first seven songs, and one journey for each topic of the song book. Pure functions, tested in scripts/test-journeys.mjs.
-// Nothing here is saved: what is done, open or next is worked out from the stars.
+// Nothing here is saved: what is done, open or next is worked out from best, the songs passed inside their journey (trip.js).
 import { BOOK, TOPICS } from './songbook/songs.js';
 import { keyOf } from './songbook/key.js';
 
@@ -34,7 +34,7 @@ const has = (song, best) => Number((best || {})[song.key]) > 0;
 export const countDone = (songs, best) => songs.filter((s) => has(s, best)).length;
 export const isDone = (songs, best) => songs.length > 0 && countDone(songs, best) === songs.length;
 
-// The place of the first song with no star, or -1. It is always open: every song before it has a star.
+// The place of the first song that was not passed, or -1. It is always open: every song before it was passed.
 export const nextIndex = (songs, best) => songs.findIndex((s) => !has(s, best));
 
 // The next journey that is not finished, going round. null when all the others are done.

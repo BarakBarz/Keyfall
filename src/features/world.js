@@ -5,6 +5,7 @@ import { version } from '../../package.json';
 import { BOOK } from '../songbook/songs.js';
 import { JOURNEYS, songsOf, countDone, isDone, nextUp } from '../journeys.js';
 import { ISLANDS, W, H, worldSvg } from '../world-map.js';
+import { tripOf } from '../trip.js';
 import { lastJourney, openJourney, playInJourney } from './journey.js';
 import { openSongbook } from './songbook.js';
 
@@ -58,7 +59,7 @@ function islandButton(j, songs, best) {
 function worldHome() {
   playing = false;
   $('#res').style.display = 'none';
-  const best = S.songs || {};
+  const best = tripOf(S); // drawn at the start, after a backup and after signing in: always before a song can end
   const at = lastJourney();
   const h = $('#home');
   h.innerHTML = '<div id="world"></div><button id="goOn"></button><div id="homeRow"><button id="bookOpen"></button><button id="bk" class="card"></button></div>';

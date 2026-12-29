@@ -7,6 +7,15 @@ export const wi = (m) => Math.floor(m / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5,
 const TOGETHER = 0.05; // notes this close in time are one chord
 const FAR = 9; // "no other note like this one near"
 
+// Which notes are long, so that the player should hold them: longer than the usual note of the song.
+function longNotes(notes) {
+  const many = {};
+  for (const n of notes) { const k = Math.round(n.d * 20); many[k] = (many[k] || 0) + 1; }
+  const usual = Object.entries(many).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  const d = usual.length ? usual[0][0] / 20 : 0;
+  return notes.map((n) => n.d >= 1.2 || n.d > d * 1.4);
+}
+
 // What a song needs: its lowest and highest key, the widest chord, and how far the nearest note on the same key is.
 export function measure(notes) {
   const room = [];
@@ -35,7 +44,7 @@ export function measure(notes) {
     }
     span = Math.max(span, b - a + 1);
   });
-  return { lo, hi, span, room, next };
+  return { lo, hi, span, room, next, long: longNotes(notes) };
 }
 
 export function nextTime(g) {

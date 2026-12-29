@@ -6,7 +6,20 @@ import { JOURNEYS } from '../../src/journeys.js';
 await run('journeys', async (t) => {
   const { page, check } = t;
   const keys = (id) => BOOK.filter((s) => s.topic === id).map((s) => s.name + '\u2060');
-  const give = (list) => page.evaluate((ks) => { S.songs = S.songs || {}; for (const k of ks) S.songs[k] = 1; save(); refresh(); }, list);
+  // Songs passed in their journey, and songs that only have a star, as from the book.
+  const give = (list) => page.evaluate((ks) => { S.songs = S.songs || {}; for (const k of ks) S.songs[k] = S.trip[k] = 1; save(); refresh(); }, list);
+  const giveStars = (list) => page.evaluate((ks) => { S.songs = S.songs || {}; for (const k of ks) S.songs[k] = 1; save(); refresh(); }, list);
+  const stations = () => page.evaluate(() => {
+    const s = [...document.querySelectorAll('#map .stn')];
+    return {
+      open: s.map((b, i) => (b.classList.contains('locked') ? '' : i)).join(''),
+      cur: s.findIndex((b) => b.classList.contains('cur')),
+      green: !!document.querySelector('#map .done'),
+      stars: s.map((b) => b.querySelector('.stars').textContent.split('⭐').length - 1).join(''),
+      count: document.querySelector('#jhead small').textContent,
+      y: document.querySelector('#home').scrollTop,
+    };
+  });
   const open = async (id) => { await page.click(`#world [data-j=${id}]`); await page.waitForSelector(`#jhead[data-j=${id}]`); };
   const finish = async () => {
     await page.click('#pvg');
@@ -100,12 +113,33 @@ await run('journeys', async (t) => {
   await page.click('#toWorld');
   await open('folk');
   await page.evaluate(() => { document.querySelector('#home').scrollTop = 100; });
-  await give([keys('folk')[4]]);
-  const mid = await page.evaluate(() => {
-    const s = [...document.querySelectorAll('#map .stn')];
-    return { open: s.map((b, i) => (b.classList.contains('locked') ? '' : i)).join(''), cur: s.findIndex((b) => b.classList.contains('cur')), green: !!document.querySelector('#map .done'), y: document.querySelector('#home').scrollTop };
-  });
-  check(mid.open === '045' && mid.cur === 0 && !mid.green && mid.y === 100, 'a song played out of order opens itself and the next one, the mark and the scroll stay ' + JSON.stringify(mid));
+  await giveStars([keys('folk')[4]]);
+  const mid = await stations();
+  check(mid.open === '0' && mid.cur === 0 && !mid.green && mid.y === 100 && mid.stars === '000010000' && mid.count === '0 מתוך 9', 'a star from the book shows on its station and opens nothing, the mark and the scroll stay ' + JSON.stringify(mid));
+
+  // The same by really playing: the fourth song from the book, and then the first one from the journey.
+  await page.click('#toWorld');
+  await page.click('#bookOpen');
+  await page.click('#bookTabs [data-t=kids]');
+  await page.locator('#cards .sc').nth(3).click();
+  await finish();
+  check((await text('#toHome')) === 'לספר השירים', 'the result of a song from the book leads back to the book');
+  await page.click('#toHome');
+  await page.click('#bookBack');
+  await open('kids');
+  const fromBook = await stations();
+  check(fromBook.open === '0' && fromBook.cur === 0 && fromBook.stars === '000300000' && fromBook.count === '0 מתוך 9', 'a song played from the book has its stars and opens nothing ' + JSON.stringify(fromBook));
+  await t.shot('star-from-book');
+  await page.locator('#map .stn').first().click();
+  await finish();
+  await page.click('#toHome');
+  await page.waitForSelector('#jhead[data-j=kids]');
+  const fromJourney = await stations();
+  check(fromJourney.open === '01' && fromJourney.cur === 1 && fromJourney.stars === '300300000' && fromJourney.count === '1 מתוך 9', 'the first song of the journey opens only the second ' + JSON.stringify(fromJourney));
+  await page.reload();
+  await page.waitForSelector('#world');
+  await open('kids');
+  check((await stations()).open === '01', 'and so it stays after closing');
 
   // The end of a journey: celebrated once.
   await page.click('#toWorld');
@@ -176,6 +210,6 @@ await run('journeys', async (t) => {
   await t.noErrors('at the end');
 
   // The safety net: when the map cannot be drawn, the plain list of songs shows.
-  await page.evaluate(() => { S.songs = new Proxy({}, { get() { throw new Error('test'); } }); showHome(); });
+  await page.evaluate(() => { S.trip = new Proxy({}, { get() { throw new Error('test'); } }); showHome(); });
   check(await page.evaluate(() => !document.querySelector('#world') && !!document.querySelector('#cards') && !!document.querySelector('#bookOpen') && !!document.querySelector('#bk')), 'without the map the plain home screen shows');
 });

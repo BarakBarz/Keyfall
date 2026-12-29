@@ -66,7 +66,7 @@ await run('looks', async (t) => {
   }));
   const drawn = (art) => t.until((a) => document.body.classList.contains('look-on') && cv.dataset.look === 'night-island' && cv.dataset.art === a && Number(cv.dataset.lights) > 0,
     `the night island shows (${art})`, art);
-  const plain = () => page.evaluate(() => !document.body.classList.contains('look-on') && ['look', 'art', 'lit', 'lights'].every((k) => cv.dataset[k] === undefined));
+  const plain = () => page.evaluate(() => !document.body.classList.contains('look-on') && ['look', 'art', 'lit', 'lights', 'held'].every((k) => cv.dataset[k] === undefined));
   const mark = (part) => page.evaluate((p) => { // as if this part of the song was played
     const end = Math.floor(notes.length * p);
     let n = 0;
@@ -131,7 +131,7 @@ await run('looks', async (t) => {
   /* ---------- today's drawing, before anything was chosen ---------- */
   await t.home();
   const folk = BOOK.filter((s) => s.topic === 'folk').slice(0, 2).map((s) => s.name + '\u2060');
-  await page.evaluate((ks) => { S.songs = S.songs || {}; for (const k of [...SONGS.map((s) => s[0]), ...ks]) S.songs[k] = 1; save(); refresh(); }, folk);
+  await page.evaluate((ks) => { S.songs = S.songs || {}; for (const k of [...SONGS.map((s) => s[0]), ...ks]) S.songs[k] = S.trip[k] = 1; save(); refresh(); }, folk);
   await song('first');
   check((await listShown()) && (await page.locator('#lookList [data-look]').count()) === 2 && (await marked(TODAY)), 'a journey with no choice shows both designs, today\'s is marked');
   check(await page.evaluate(() => !!(document.querySelector('#cards').compareDocumentPosition(document.querySelector('#look')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'the designs are under the buttons');
@@ -247,7 +247,34 @@ await run('looks', async (t) => {
   }
   await t.shot('wrong');
 
-  await tapNotes(8, true, 'the night island');
+  await tapNotes(2, true, 'the night island, two short notes');
+  // The third note is long: its tail runs into the key while it is held. Letting go early only makes it fade.
+  const holdLong = async (letGo) => {
+    const n = await waiting();
+    const p = await settled(n.m);
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await t.until((i) => notes[i].h === 1 && cv.dataset.held === '1', 'a long note stays while it is held', n.i);
+    await page.waitForTimeout(250);
+    if (!letGo) await t.shot('hold');
+    const still = await page.evaluate(() => cv.dataset.held === '1');
+    if (letGo) await page.mouse.up();
+    await t.until(() => cv.dataset.held === '0', letGo ? 'letting go early ends it' : 'and ends by itself when its time is over');
+    const at = await page.evaluate((i) => (pos - notes[i].t) / notes[i].d, n.i);
+    await page.mouse.up();
+    check(still && (letGo ? at < 0.8 : at > 0.8), `at ${Math.round(at * 100)}% of its length`);
+  };
+  const clean = await page.evaluate(() => score.wrong);
+  await holdLong(false);
+  await tapNotes(2, true, 'two more');
+  await holdLong(true);
+  check(await page.evaluate((w) => score.wrong === w && score.miss === 0, clean), 'letting go early is not a mistake');
+  // From the microphone: only the start is heard, so the tail runs by itself.
+  await tapNotes(4, true, 'the next notes');
+  await page.evaluate(() => { const i = notes.findIndex((n) => !n.h && n.d > 1.1); for (let k = 0; k < i; k++) if (!notes[k].h) { notes[k].h = 1; notes[k].s = 1; score.hit++; } pos = notes[i].t; press(notes[i].m, true); setTimeout(() => release(notes[i].m), 100); });
+  await page.waitForTimeout(400);
+  check(await page.evaluate(() => cv.dataset.held === '1'), 'a note from the microphone runs to its end');
+  await tapNotes(4, true, 'the night island');
   await t.until(() => Number(cv.dataset.lit) > 0, 'the notes turn lights on');
   const l1 = await look();
   await mark(0.5);

@@ -1,11 +1,13 @@
 // Feature 5: a journey is a winding path from the bottom up; each song is a station.
-// A station is locked only if its song was never played AND the station before it has no star.
+// A station is locked only if neither its song nor the one before it was passed in the journey (trip.js).
+// Its stars show also when they came from the song book.
 // The journeys open from the islands of the world map (world.js).
 /* global S, SONGS, allSongs, showErr */
 import { locks, stationPoints, pathD, VW, GAP, PAD } from '../journey-map.js';
 import { journeyById, songsOf, countDone, isDone, nextIndex, nextJourney } from '../journeys.js';
 import { openFrom } from '../origin.js';
 import { starsText } from '../stars.js';
+import { tripOf } from '../trip.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -91,7 +93,7 @@ function drawRoad(pts, green) {
 }
 
 function drawMap(j, songs) {
-  const best = S.songs || {};
+  const best = tripOf(S);
   const lk = locks(songs.map((s) => s.key), best);
   const pts = stationPoints(songs.length);
   const H = songs.length * GAP + PAD;
@@ -101,7 +103,7 @@ function drawMap(j, songs) {
   map.id = 'map';
   map.style.aspectRatio = VW + ' / ' + H;
   map.style.setProperty('--jh', j.hue);
-  // Green only up to the first song with no star: songs further on may have been played from the book.
+  // Green only up to the first song that was not passed: old progress may have songs further on.
   map.append(drawRoad(pts, cur + 1));
   songs.forEach((s, k) => {
     const b = document.createElement('button');
@@ -130,7 +132,7 @@ export function openJourney(id) {
   setLastJourney(id);
   window.showHome(); // leaves a song properly (loop, speed, results) before the journey takes the screen
   const songs = songsOf(id, SONGS);
-  const best = S.songs || {};
+  const best = tripOf(S);
   const h = $('#home');
   h.innerHTML = '<div id="jhead"><button id="toWorld">🗺️ מפת העולם</button><div><span></span><small></small></div></div><div id="jend"><span></span></div>';
   $('#jhead').dataset.j = id;
