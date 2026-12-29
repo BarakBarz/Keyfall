@@ -1,6 +1,6 @@
 // Puts a look on the play screen instead of the drawing of game.js. The playing itself (time, hits, stars) stays in game.js.
 // Wraps layout, draw, keyAt, press and restart. With the ordinary look every one of them goes straight to the game.
-/* global cv, cx, W, H, kh, hitY, notes, pos, playing, pressed, score, showErr */
+/* global cv, cx, W, H, kh, hitY, notes, pos, mode, playing, pressed, score, showErr */
 import { keyUnder, measure, slide, wanted } from './keys.js';
 import { NEED } from '../features/loop-mode.js';
 
@@ -13,10 +13,10 @@ let look = null; // its drawing, or null for the ordinary one
 // What a look sees. The looks may keep their own things here too.
 const g = {
   notes: [], room: [], next: [], long: [], lo: 0, hi: 0, span: 1, // the song
-  pos: 0, playing: false, labels: true, pressed: new Set(), // from the game
+  pos: 0, playing: false, learn: true, labels: true, pressed: new Set(), // from the game
   all: 1, done: 0, over: false, // notes that light, how many did, and whether the song ended
-  now: 0, fx: [], // seconds, and what happened just now: { k: 'hit' or 'wrong', m, at, i }
-  holds: new Map(), // note -> { auto, up }: long notes after their hit. auto: heard by the microphone, up: when the finger left
+  now: 0, fx: [], // seconds, and what happened just now: { k: 'hit' or 'wrong', m, at, i, n: the note that was hit }
+  holds: new Map(), // note -> { auto, at, up }: long notes after their hit at that second. auto: heard by the microphone, up: when the finger left
   W: 0, H: 0, ky: 0, kh: 0, dpr: 1, win: null, aim: null, count: 1, keys: [], // places
   images: {}, art: false, // art: all the pictures are here
   lite: false, // a slow phone: only what is needed
@@ -60,6 +60,7 @@ function takeSong() {
   g.notes = notes;
   g.pos = pos;
   g.playing = playing;
+  g.learn = mode === 'learn'; // the song waits for each note
   g.pressed = pressed;
   g.labels = $('#lbl').checked;
   g.done = carried + hits();
@@ -87,15 +88,9 @@ function makeRoom(on) {
 }
 
 /* ---------- long notes ---------- */
-// The game does not say which note was hit: it is the one on this key that is nearest in time.
-function hold(m, auto, at) {
-  let best = -1;
-  notes.forEach((n, i) => {
-    if (n.m !== m || n.h !== 1 || n.ctx || g.holds.has(n)) return;
-    if (best < 0 || Math.abs(n.t - pos) < Math.abs(notes[best].t - pos)) best = i;
-  });
-  for (const [n, h] of g.holds) if (n.m === m && h.up === null) h.up = at; // the same key again ends the note before
-  if (best >= 0 && g.long[best]) g.holds.set(notes[best], { auto, up: null });
+function hold(note, auto, at) {
+  for (const [n, h] of g.holds) if (n.m === note.m && h.up === null) h.up = at; // the same key again ends the note before
+  if (g.long[notes.indexOf(note)]) g.holds.set(note, { auto, at, up: null });
 }
 
 // The microphone hears only the start of a sound, so its notes run to their end by themselves.
@@ -105,7 +100,7 @@ function checkHolds(now) {
 
 /* ---------- drawing ---------- */
 function tell() { // for the browser checks
-  const d = { look: entry.id, art: g.art ? 'flow' : 'code', lit: g.shown, lights: g.lights.length, held: g.heldNow || 0 };
+  const d = { look: entry.id, art: g.art ? 'flow' : 'code', lit: g.shown, lights: g.lights.length, held: g.heldNow || 0, flying: g.flying || 0 };
   for (const k in d) if (cv.dataset[k] !== String(d[k])) cv.dataset[k] = d[k];
 }
 
@@ -145,13 +140,13 @@ export function useLook(e) {
   entry = next ? e : null;
   g.stillId = null;
   g.lights = [];
-  g.shown = 0;
+  g.shown = g.heldNow = g.flying = 0;
   source = null;
   wasLooping = false;
   document.body.classList.toggle('look-on', !!look);
   document.body.classList.remove('look-bar');
   $('#cvw').style.background = look ? look.back : '';
-  for (const k of ['look', 'art', 'lit', 'lights', 'held']) delete cv.dataset[k];
+  for (const k of ['look', 'art', 'lit', 'lights', 'held', 'flying']) delete cv.dataset[k];
   window.layout();
 }
 
@@ -193,11 +188,13 @@ body.look-bar #buddy{top:64px}
     if (!look || !score || pressed.has(m)) return plainPress.apply(this, arguments);
     const before = score.hit;
     const early = wanted(g).some((n) => n.m === m); // the right key a moment too soon is not a mistake
+    const open = notes.filter((n) => n.m === m && !n.h); // the game does not say which of them was hit
     const r = plainPress.apply(this, arguments);
     const at = performance.now() / 1000;
     if (score.hit > before) {
-      g.fx.push({ k: 'hit', m, at, i: carried + score.hit - 1 });
-      hold(m, !!quiet, at);
+      const n = open.find((x) => x.h === 1);
+      g.fx.push({ k: 'hit', m, at, i: carried + score.hit - 1, n });
+      if (n) hold(n, !!quiet, at);
     } else if (!quiet && playing && !early) g.fx.push({ k: 'wrong', m, at });
     return r;
   };
