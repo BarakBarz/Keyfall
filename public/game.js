@@ -279,7 +279,8 @@ function listen(){
 }
 /* saved songs */
 const md=document.createElement('div');md.id='mysongs';$('#pmb').append(md);
-const allSongs=()=>[...SONGS.slice(0,1).map(s=>({n:s[0],e:s[1],f:()=>build(s[2])})),...fileSongs(),...SONGS.slice(1).map(s=>({n:s[0],e:s[1],f:()=>build(s[2])})),...mySongs().map(s=>({n:s[0],e:'🎵',f:()=>s[1].map(a=>{const n=mk(a[0],a[1],a[2]);if(a[3]!==undefined)n.r=!!a[3];return n})}))];
+let bookSongs=()=>[]; // filled by src/features/songbook.js
+const allSongs=()=>[...SONGS.slice(0,1).map(s=>({n:s[0],e:s[1],f:()=>build(s[2])})),...fileSongs(),...SONGS.slice(1).map(s=>({n:s[0],e:s[1],f:()=>build(s[2])})),...bookSongs(),...mySongs().map(s=>({n:s[0],e:'🎵',f:()=>s[1].map(a=>{const n=mk(a[0],a[1],a[2]);if(a[3]!==undefined)n.r=!!a[3];return n})}))];
 let pvT=[],pvOn=false;
 function stopPv(){pvT.forEach(clearTimeout);pvT=[];pvOn=false;const b=$('#pvl');if(b)b.textContent='קודם תשמע'}
 function preview(){
@@ -503,7 +504,7 @@ function showHome(){
   b.className='sc';b.style.setProperty('--h',(i*53+10)%360);
   b.innerHTML='<span class="em">'+s.e+'</span><b>'+s.n+'</b><span class="stars">'+'⭐'.repeat(st)+'☆'.repeat(3-st)+'</span>';
   b.onclick=()=>startSong(i);$('#cards').append(b)}catch(e){showErr('שיר '+i+': '+e.message)}});
- const v=document.createElement('p');v.style.cssText='font-size:11px;opacity:.6;text-align:center';v.textContent='גרסה 2.5';h.append(v)}
+ const v=document.createElement('p');v.style.cssText='font-size:11px;opacity:.6;text-align:center';v.textContent='גרסה 2.6';h.append(v)}
 loadManifest();
 
 rollDay();apply();theme();layout();showHome();requestAnimationFrame(frame);autoMic();initDb();

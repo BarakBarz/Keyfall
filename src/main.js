@@ -9,11 +9,16 @@ import { installSpeed } from './features/speed.js';
 import { installBuddy } from './features/buddy.js';
 import { installQuests } from './features/quests.js';
 import { installLoops } from './features/loop-mode.js';
+import { installSongbook } from './features/songbook.js';
+import { installInstall } from './features/install.js';
+import { installBackground } from './features/background.js';
+import { installBackButton } from './features/back-button.js';
 import { mergeProgress } from './progress-merge.js';
 
 const $ = (s) => document.querySelector(s);
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 let user = null;
+let joined = false; // this phone's progress was combined with the account's, so it may be saved there
 let nextSource = 'midi';
 const idMap = new Map(); // the game's own song ids -> database ids
 
@@ -67,7 +72,7 @@ function progressData() {
   return d;
 }
 async function pushProgress() {
-  if (!user) return;
+  if (!user || !joined) return;
   await sb.from('keyfall_progress').upsert({ user_id: user.id, data: progressData(), updated_at: new Date().toISOString() });
 }
 window.save = function () {
@@ -76,7 +81,8 @@ window.save = function () {
   return ok;
 };
 async function pullProgress() {
-  const { data } = await sb.from('keyfall_progress').select('data').maybeSingle();
+  const { data, error } = await sb.from('keyfall_progress').select('data').maybeSingle();
+  if (error) return; // no answer: saving now could cover stars from another phone
   const theirs = data && data.data;
   // The side with more stars is the base; quests, best stars per song and the like are combined from both.
   if (theirs) {
@@ -86,6 +92,7 @@ async function pullProgress() {
     plainSave();
     apply();
   }
+  joined = true;
   await pushProgress();
 }
 
@@ -95,19 +102,37 @@ async function onUser(u) {
   user = u;
   renderAccount();
   if (!changed) return;
+  joined = false;
+  await syncAccount();
+  if ($('#bk')) window.showHome();
+}
+
+let syncing = false; // two at once would upload the same local song twice
+async function syncAccount() {
   if (user) {
-    if (await loadSongs()) {
-      await moveLocalSongs();
-      await loadSongs();
-      DBU = songsDb;
-      await pullProgress();
-    }
+    if (syncing) return;
+    syncing = true;
+    try {
+      if (await loadSongs()) {
+        await moveLocalSongs();
+        await loadSongs();
+        DBU = songsDb;
+        await pullProgress();
+      }
+    } finally { syncing = false; }
   } else {
     DBU = null;
     remote = [];
   }
-  if ($('#bk')) showHome();
 }
+// Opened without internet: join the account when the connection is back, or when the app is opened again.
+async function rejoin() {
+  if (!user || joined || syncing || document.hidden || navigator.onLine === false) return;
+  await syncAccount();
+  if ($('#bk')) window.showHome();
+}
+addEventListener('online', rejoin);
+document.addEventListener('visibilitychange', rejoin);
 
 function renderAccount() {
   let box = $('#acct');
@@ -132,7 +157,7 @@ function renderAccount() {
   const creds = () => ({ email: $('#aem').value.trim(), password: $('#apw').value });
   $('#ain').onclick = async () => {
     const { error } = await sb.auth.signInWithPassword(creds());
-    say(error ? 'הכניסה נכשלה: בדוק אימייל וסיסמה, או אשר את המייל שקיבלת.' : '');
+    say(error && navigator.onLine === false ? 'אין אינטרנט. אפשר להיכנס כשהוא יחזור.' : error ? 'הכניסה נכשלה: בדוק אימייל וסיסמה, או אשר את המייל שקיבלת.' : '');
   };
   $('#aup').onclick = async () => {
     const c = creds();
@@ -150,7 +175,7 @@ window.loadHand = function () {
   let all = curS.f();
   const lvl = levelOf(curS);
   if (lvl !== 'full') {
-    all = simplify(all, lvl).map((n) => { const x = mk(n.m, n.t, n.d); x.r = true; return x; });
+    all = curS.easy ? curS.easy() : simplify(all, lvl).map((n) => { const x = mk(n.m, n.t, n.d); x.r = true; return x; });
   }
   curS.two = hasTwoHands(all);
   const h = curS.two ? (S.hands && S.hands[curS.n]) || 'both' : 'both';
@@ -167,6 +192,7 @@ function levelRow() {
     b.style.color = on ? '#fff' : '';
   });
   for (const [k, v] of Object.entries(LEVELS)) {
+    if (k === 'medium' && curS.book) continue; // one hand already: easy and full are enough
     const b = document.createElement('button');
     b.className = 'hb';
     b.dataset.l = k;
@@ -202,8 +228,12 @@ installSpeed();
 installBuddy();
 installQuests();
 installLoops();
+installSongbook();
+installInstall();
+installBackground();
 // game.js drew the first home screen before these modules loaded: draw it again as the map.
 if ($('#bk')) window.showHome();
+installBackButton(); // last: it watches the screens the others draw
 
 /* ---------- upload: MIDI as before, audio turned into notes here ---------- */
 const plainOpen = window.openFile;
@@ -238,7 +268,7 @@ window.openFile = async function (f) {
     $('#pm').hidden = true;
     startSong(allSongs().length - 1);
   } catch (e) {
-    alert(e && e.message ? e.message : 'לא הצלחתי לקרוא את הקובץ.');
+    alert(navigator.onLine === false ? 'אין אינטרנט. להפוך הקלטה לתווים צריך רשת. קובץ MIDI עובד גם בלי.' : e && e.message ? e.message : 'לא הצלחתי לקרוא את הקובץ.');
   } finally {
     nextSource = 'midi';
     box.remove();

@@ -2,3 +2,5 @@ node_modules
 dist
 public/model
 .DS_Store
+dist2
+shots

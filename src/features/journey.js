@@ -46,7 +46,7 @@ function stations(L) {
 
 function extraSongs(L) {
   const builtIn = new Set(SONGS.map((s) => s[0] + '|' + s[1]));
-  return L.map((s, i) => ({ s, i })).filter(({ s }) => !builtIn.has(s.n + '|' + s.e));
+  return L.map((s, i) => ({ s, i })).filter(({ s }) => !s.book && !builtIn.has(s.n + '|' + s.e));
 }
 
 function starsHtml(st) {
@@ -162,7 +162,9 @@ function showIsland() {
   const extra = extraSongs(L);
   if (!extra.length) {
     const p = document.createElement('p');
-    p.textContent = 'עדיין אין כאן שירים. אפשר להעלות שיר (MIDI או הקלטה) בפינת ההורים.';
+    p.textContent = navigator.onLine === false
+      ? 'אין אינטרנט. שירים ששמורים בחשבון יופיעו כשהוא יחזור.'
+      : 'עדיין אין כאן שירים. אפשר להעלות שיר (MIDI או הקלטה) בפינת ההורים.';
     $('#cards').before(p);
   }
   extra.forEach(({ s, i }, k) => {
