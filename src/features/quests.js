@@ -116,13 +116,17 @@ function ensureQuests() {
   save();
 }
 
+let opened = false;
 function card() {
   const q = S.quests;
   if (!q) return null;
-  const box = document.createElement('div');
+  const box = document.createElement('details'); // one line above the world map, so the map stays in sight
   box.id = 'quests';
+  box.open = opened;
+  box.ontoggle = () => { opened = box.open; };
   const done = q.done || [];
-  box.innerHTML = '<h3>המשימות של היום' + (q.ids.every((id) => done.includes(id)) ? ' 🎉' : '') + '</h3>';
+  const n = q.ids.filter((id) => done.includes(id)).length;
+  box.innerHTML = '<summary>🎯 המשימות של היום ' + n + '/' + q.ids.length + (n === q.ids.length ? ' 🎉' : '') + '</summary>';
   for (const id of q.ids) {
     const def = QUESTS.find((x) => x.id === id);
     if (!def) continue;
@@ -140,8 +144,8 @@ function card() {
 function drawCard() {
   const old = $('#quests');
   if (old) old.remove();
-  // Above the song list: the journey map's island button, or the card grid.
-  const anchor = $('#island') || $('#cards');
+  // Above the world map, or above the card grid of the plain home screen.
+  const anchor = $('#world') || $('#cards');
   if (!anchor || !$('#bk')) return;
   const c = card();
   if (c) anchor.before(c);
@@ -150,8 +154,12 @@ function drawCard() {
 function addStyle() {
   const st = document.createElement('style');
   st.textContent = `
-#quests{width:100%;max-width:520px;background:var(--panel);border-radius:18px;padding:10px 14px;box-sizing:border-box}
-#quests h3{margin:0 0 6px;font-size:18px}
+#quests{flex:none;width:100%;max-width:520px;background:var(--panel);border-radius:18px;padding:0 14px;box-sizing:border-box}
+#quests[open]{padding-bottom:8px}
+#quests summary{display:flex;align-items:center;min-height:48px;font-size:17px;font-weight:700;cursor:pointer;list-style:none}
+#quests summary::-webkit-details-marker{display:none}
+#quests summary::after{content:'▾';margin-inline-start:auto}
+#quests[open] summary::after{content:'▴'}
 #quests .qrow{display:flex;gap:10px;align-items:center;min-height:36px;font-size:16px}
 #quests .qt{flex:1}
 #quests .qc{width:22px;text-align:center;font-weight:700}

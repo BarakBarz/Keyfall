@@ -1,4 +1,4 @@
-// Installing Keyfall on the phone: the button on the map (Android), the explanation (iPhone), and new versions.
+// Installing Keyfall on the phone: the button under the world map (Android), the explanation (iPhone), and new versions.
 import { isHome } from '../screens.js';
 
 const $ = (s) => document.querySelector(s);
@@ -49,19 +49,20 @@ function draw() {
   if (pm) pm.hidden = !can();
   const album = $('#bk');
   if (!album) return;
+  const row = $('#homeRow') || album; // the album stands beside the song book under the world map
   if (stale) { location.reload(); return; }
   if (fresh) {
     const f = document.createElement('div');
     f.id = 'fresh';
     f.innerHTML = '<button>✨ גרסה חדשה מוכנה. לחץ לעדכון</button>';
     f.firstChild.onclick = () => { if (isHome() && fresh) fresh.postMessage('use-now'); };
-    album.before(f);
+    $('#home').prepend(f);
   }
   if (can() && !hidden()) {
     const d = document.createElement('div');
     d.id = 'inst';
     d.innerHTML = '<button id="instGo">📲 התקן את Keyfall</button><button id="instX" aria-label="הסתר">✕</button>';
-    album.before(d);
+    row.before(d);
     $('#instGo').onclick = install;
     $('#instX').onclick = () => { try { localStorage.setItem(HIDE, '1'); } catch (e) { /* shown again next time */ } draw(); };
   }

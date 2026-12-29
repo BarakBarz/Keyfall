@@ -6,11 +6,7 @@ await run('songs', async (t) => {
   const { page, check } = t;
   await t.home();
   await t.noErrors('on the map');
-  check((await page.locator('#map .stn').count()) === 7, 'the map still has 7 stations');
-  check((await page.locator('#map .stn.locked').count()) > 0, 'the map still has locked stations');
   check((await page.textContent('#bookOpen')).includes(String(BOOK.length)), 'the book button shows the number of songs');
-  await t.shot('map');
-  await t.layout('the map');
 
   await page.click('#bookOpen');
   for (const topic of TOPICS) {
@@ -72,9 +68,10 @@ await run('songs', async (t) => {
   check((await page.textContent('#home h1')).includes(song.name), 'uploading still opens the uploaded song');
   check(await page.evaluate(() => !curS.book && notes.length > 0), 'the upload is not mixed with the book song');
   await page.click('#pvh');
-  await page.click('#island');
-  check((await page.locator('#cards .sc').count()) === 1, 'the island has only the upload');
+  check(!!(await page.$('#bookTabs [data-t=mine][aria-pressed=true]')), 'an upload goes back to the tab of the uploads');
+  check((await page.locator('#cards .sc').count()) === 1, 'that tab has only the upload');
   check((await page.locator('#cards .sc .stars').first().textContent()).startsWith('☆'), 'the upload has no stars from the book song');
+  await page.click('#bookTabs [data-t=kids]');
   await page.reload();
   await page.waitForSelector('#bookOpen');
   await page.click('#bookOpen');

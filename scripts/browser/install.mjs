@@ -49,11 +49,12 @@ await run('install', async (t) => {
   await page.evaluate(() => document.querySelector('#bHome').click());
   // The simulated offline of this Chrome forgets navigator.onLine after a reload from the saved copy; a phone reports false.
   await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }));
-  await page.click('#island');
-  const island = await page.evaluate(() => [navigator.onLine, document.querySelector('#home').innerText]);
-  check(island[1].includes('אין אינטרנט'), 'the island explains there is no internet ' + JSON.stringify(island));
+  await page.click('#bookOpen');
+  await page.click('#bookTabs [data-t=mine]');
+  const mine = await page.evaluate(() => [navigator.onLine, document.querySelector('#home').innerText]);
+  check(mine[1].includes('אין אינטרנט'), 'the tab of the uploads explains there is no internet ' + JSON.stringify(mine));
   await t.shot('offline');
-  await page.evaluate(() => document.querySelector('#islBack').click());
+  await page.evaluate(() => document.querySelector('#bookBack').click());
   await page.goto(site.url + '?code=abc');
   await page.waitForSelector('#bookOpen');
   check(true, 'an address with a sign-in code opens too');
@@ -69,6 +70,7 @@ await run('install', async (t) => {
   execFileSync(process.execPath, ['scripts/build-sw.mjs', 'dist2']);
   await t.home();
   await page.click('#bookOpen');
+  await page.click('#bookTabs [data-t=folk]');
   await page.locator('#cards .sc').first().click();
   site.root = 'dist2';
   await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });

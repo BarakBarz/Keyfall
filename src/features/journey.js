@@ -1,32 +1,48 @@
-// Feature 5: the home screen as a journey map. A winding path from the bottom up; each starter song is a station.
+// Feature 5: a journey is a winding path from the bottom up; each song is a station.
 // A station is locked only if its song was never played AND the station before it has no star.
-// Uploaded and folder songs live on "אי השירים שלי", always open.
-// Installed first, so the other features (speed, quests, loops) wrap the map like they wrapped the old home screen.
-/* global S, SONGS, allSongs, startSong, showErr, playing, bookBtn, build */
-import { version } from '../../package.json';
+// The journeys open from the islands of the world map (world.js).
+/* global S, SONGS, allSongs, showErr */
 import { locks, stationPoints, pathD, VW, GAP, PAD } from '../journey-map.js';
+import { journeyById, songsOf, countDone, isDone, nextIndex, nextJourney } from '../journeys.js';
+import { openFrom } from '../origin.js';
+import { starsText } from '../stars.js';
 
 const $ = (s) => document.querySelector(s);
 
-/* ---------- wiring ---------- */
+// The last journey is remembered on this phone only: with the synced progress, the map would jump when another phone plays.
+const LAST = 'keyfall.journey';
+let last = null;
+export function lastJourney() {
+  if (!last) { try { last = localStorage.getItem(LAST); } catch (e) { /* starts at the first */ } }
+  return journeyById(last) ? last : 'first';
+}
+export function setLastJourney(id) {
+  last = id;
+  try { localStorage.setItem(LAST, id); } catch (e) { /* remembered until the app closes */ }
+}
 
 function addStyle() {
   const st = document.createElement('style');
   st.textContent = `
-#island{width:100%;max-width:520px;min-height:56px;border-radius:18px;border:2px dashed var(--ok);background:var(--panel);color:var(--ink);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+#jhead{position:sticky;top:0;z-index:3;flex:none;box-sizing:border-box;width:calc(100% + 32px);margin:-16px -16px 0;padding:8px 16px;background:var(--panel);display:flex;align-items:center;gap:10px;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+#toWorld{flex:none;min-height:48px;padding:0 14px;border:0;border-radius:24px;background:var(--sea);color:var(--ink);font-weight:700}
+#jhead div{flex:1;min-width:0;font-weight:700;font-size:17px;line-height:1.2}
+#jhead small{display:block;font-weight:500;font-size:14px;opacity:.8}
+#jend{flex:none;box-sizing:border-box;width:100%;max-width:520px;border-radius:22px;background:var(--sea);padding:12px;display:grid;gap:8px;text-align:center;font-weight:700;font-size:17px}
+#nextJ{min-height:52px;border:0;border-radius:18px;background:var(--panel);color:var(--ink);font-size:17px;font-weight:700}
 #map{position:relative;width:100%;max-width:520px;flex:none}
 #map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#map .road{fill:none;stroke:var(--lane);stroke-width:22;stroke-linecap:round}
+#map .road{fill:none;stroke:hsla(var(--jh),60%,60%,.35);stroke-width:22;stroke-linecap:round}
 #map .dash{fill:none;stroke:var(--dim);stroke-width:2;stroke-dasharray:2 10;stroke-linecap:round;opacity:.5}
 #map .done{fill:none;stroke:var(--ok);stroke-width:8;stroke-linecap:round;opacity:.8}
 #map .stn{position:absolute;transform:translate(-50%,-38px);display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;color:var(--ink);font:inherit;cursor:pointer;width:150px}
-#map .stn .em{display:flex;align-items:center;justify-content:center;width:76px;height:76px;border-radius:50%;font-size:38px;line-height:1;color:#fff;background:linear-gradient(145deg,hsl(var(--h),72%,52%),hsl(calc(var(--h) + 40),70%,38%));box-shadow:0 5px 0 rgba(0,0,0,.2)}
+#map .stn .em{display:flex;align-items:center;justify-content:center;width:76px;height:76px;border-radius:50%;font-size:38px;line-height:1;color:#fff;background:linear-gradient(145deg,hsl(var(--h),68%,50%),hsl(calc(var(--h) + 35),66%,36%));box-shadow:0 5px 0 rgba(0,0,0,.2)}
 #map .stn b{font-size:15px;line-height:1.2;background:var(--bg);border-radius:10px;padding:1px 6px;max-width:150px}
 #map .stn .stars{font-size:14px;letter-spacing:1px}
 #map .stn.locked .em{background:var(--panel);color:var(--dim);box-shadow:0 5px 0 rgba(0,0,0,.12);border:3px dashed var(--dim)}
 #map .stn.locked b,#map .stn.locked .stars{opacity:.55}
 #map .stn.cur .em{outline:4px solid var(--ok);outline-offset:4px;animation:jpulse 1.6s ease-in-out infinite}
-#map .stn .num{position:absolute;top:-4px;right:30px;background:var(--ok);color:#fff;border-radius:50%;width:24px;height:24px;font-size:13px;display:flex;align-items:center;justify-content:center}
+#map .stn .num{position:absolute;top:-4px;right:30px;background:#17804f;color:#fff;border-radius:50%;width:24px;height:24px;font-size:13px;display:flex;align-items:center;justify-content:center}
 #map .stn.locked .num{background:var(--dim)}
 #jtoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:22px;font-size:17px;font-weight:700;max-width:90%;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #jtoast.on{opacity:1}
@@ -34,31 +50,6 @@ function addStyle() {
 @media (prefers-reduced-motion:reduce){#map .stn.cur .em{animation:none}}
 `;
   document.head.append(st);
-}
-
-// The built-in songs, in SONGS order, with their index in allSongs() (what startSong takes).
-function stations(L) {
-  return SONGS.map((s) => {
-    const i = L.findIndex((x) => x.n === s[0] && x.e === s[1]);
-    return { n: s[0], e: s[1], i };
-  });
-}
-
-function extraSongs(L) {
-  const builtIn = new Set(SONGS.map((s) => s[0] + '|' + s[1]));
-  return L.map((s, i) => ({ s, i })).filter(({ s }) => !s.book && !builtIn.has(s.n + '|' + s.e));
-}
-
-function starsHtml(st) {
-  const n = Math.max(0, Math.min(3, Math.floor(+st || 0)));
-  return '⭐'.repeat(n) + '☆'.repeat(3 - n);
-}
-
-function versionLine(h) {
-  const v = document.createElement('p');
-  v.style.cssText = 'font-size:11px;opacity:.6;text-align:center';
-  v.textContent = 'גרסה ' + version.split('.').slice(0, 2).join('.');
-  h.append(v);
 }
 
 // A short message on the map (the game's msg() writes into the parents' corner).
@@ -77,127 +68,90 @@ function toast(text) {
   toastTimer = setTimeout(() => t.classList.remove('on'), 2500);
 }
 
-function drawMap(h, L) {
-  const st = stations(L);
-  const best = S.songs || {};
-  const lk = locks(st.map((s) => s.n), best);
-  const pts = stationPoints(st.length);
-  const H = st.length * GAP + PAD;
-  const lastOpen = lk.lastIndexOf(false);
-  const curName = S.lastSong && st.some((s) => s.n === S.lastSong) ? S.lastSong : st[lastOpen] && st[lastOpen].n;
+// Opens a song of a journey, from its map or from the world map.
+export function playInJourney(id, key) {
+  const i = allSongs().findIndex((s) => s.n === key);
+  if (i < 0) { showErr('השיר לא נמצא: ' + key); return; }
+  setLastJourney(id);
+  openFrom({ journey: id });
+  window.startSong(i);
+}
 
-  const map = document.createElement('div');
-  map.id = 'map';
-  map.style.aspectRatio = VW + ' / ' + H;
+function drawRoad(pts, green) {
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg');
-  svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + H);
+  svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + (pts.length * GAP + PAD));
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('aria-hidden', 'true');
   const line = (cls, d) => { const p = document.createElementNS(svgNS, 'path'); p.setAttribute('class', cls); p.setAttribute('d', d); svg.append(p); };
   line('road', pathD(pts));
   line('dash', pathD(pts));
-  if (lastOpen > 0) line('done', pathD(pts.slice(0, lastOpen + 1)));
-  map.append(svg);
+  if (green > 1) line('done', pathD(pts.slice(0, green)));
+  return svg;
+}
 
-  st.forEach((s, k) => {
-    try {
-      const b = document.createElement('button');
-      b.className = 'stn' + (lk[k] ? ' locked' : '') + (s.n === curName ? ' cur' : '');
-      b.style.left = (pts[k].x / VW) * 100 + '%';
-      b.style.top = (pts[k].y / H) * 100 + '%';
-      b.style.setProperty('--h', (k * 53 + 10) % 360);
-      b.innerHTML = '<span class="em"></span><span class="num"></span><b></b><span class="stars"></span>';
-      b.querySelector('.em').textContent = lk[k] ? '🔒' : s.e;
-      b.querySelector('.num').textContent = k + 1;
-      b.querySelector('b').textContent = s.n;
-      b.querySelector('.stars').textContent = starsHtml(best[s.n]);
-      b.setAttribute('aria-label', s.n + (lk[k] ? ' (נעול)' : ''));
-      b.onclick = () => {
-        if (lk[k]) { toast('🔒 קבל כוכב בתחנה הקודמת כדי לפתוח'); return; }
-        if (s.i < 0) { showErr('השיר לא נמצא: ' + s.n); return; }
-        startSong(s.i);
-      };
-      map.append(b);
-    } catch (e) { showErr('תחנה ' + (k + 1) + ': ' + e.message); }
+function drawMap(j, songs) {
+  const best = S.songs || {};
+  const lk = locks(songs.map((s) => s.key), best);
+  const pts = stationPoints(songs.length);
+  const H = songs.length * GAP + PAD;
+  const next = nextIndex(songs, best);
+  const cur = next < 0 ? songs.length - 1 : next;
+  const map = document.createElement('div');
+  map.id = 'map';
+  map.style.aspectRatio = VW + ' / ' + H;
+  map.style.setProperty('--jh', j.hue);
+  // Green only up to the first song with no star: songs further on may have been played from the book.
+  map.append(drawRoad(pts, cur + 1));
+  songs.forEach((s, k) => {
+    const b = document.createElement('button');
+    b.className = 'stn' + (lk[k] ? ' locked' : '') + (k === cur ? ' cur' : '');
+    b.style.left = (pts[k].x / VW) * 100 + '%';
+    b.style.top = (pts[k].y / H) * 100 + '%';
+    b.style.setProperty('--h', j.hue + k * 9);
+    b.innerHTML = '<span class="em"></span><span class="num"></span><b></b><span class="stars"></span>';
+    b.querySelector('.em').textContent = lk[k] ? '🔒' : s.emoji;
+    b.querySelector('.num').textContent = k + 1;
+    b.querySelector('b').textContent = s.name;
+    b.querySelector('.stars').textContent = starsText(s.key);
+    b.setAttribute('aria-label', s.name + (lk[k] ? ' (נעול)' : ''));
+    b.onclick = () => {
+      if (lk[k]) { toast('🔒 קבל כוכב בתחנה הקודמת כדי לפתוח'); return; }
+      playInJourney(j.id, s.key);
+    };
+    map.append(b);
   });
-  h.append(map);
   return map;
 }
 
-function journeyHome() {
-  playing = false;
-  $('#res').style.display = 'none';
+export function openJourney(id) {
+  const j = journeyById(id);
+  if (!j) { window.showHome(); return; }
+  setLastJourney(id);
+  window.showHome(); // leaves a song properly (loop, speed, results) before the journey takes the screen
+  const songs = songsOf(id, SONGS);
+  const best = S.songs || {};
   const h = $('#home');
-  h.innerHTML = '<h1>המסע בפסנתר 🎹</h1><button id="bk" class="card" style="width:100%;max-width:520px;min-height:60px"></button>';
-  try { bookBtn(); } catch (e) { showErr('אוסף: ' + e.message); }
-  let L = [];
-  try { L = allSongs(); } catch (e) {
-    showErr('שגיאת שירים: ' + e.message);
-    L = SONGS.map((s) => ({ n: s[0], e: s[1], f: () => build(s[2]) }));
+  h.innerHTML = '<div id="jhead"><button id="toWorld">🗺️ מפת העולם</button><div><span></span><small></small></div></div><div id="jend"><span></span></div>';
+  $('#jhead').dataset.j = id;
+  $('#toWorld').onclick = () => window.showHome();
+  $('#jhead span').textContent = j.emoji + ' ' + j.name;
+  $('#jhead small').textContent = countDone(songs, best) + ' מתוך ' + songs.length;
+  $('#jend span').textContent = isDone(songs, best) ? '🏁 סיימת את המסע!' : '🏁 סוף המסע';
+  const to = nextJourney(id, SONGS, best);
+  if (to) {
+    const b = document.createElement('button');
+    b.id = 'nextJ';
+    b.textContent = '⛵ למסע הבא: ' + to.name;
+    b.onclick = () => openJourney(to.id);
+    $('#jend').append(b);
   }
-  const extra = extraSongs(L);
-  const isl = document.createElement('button');
-  isl.id = 'island';
-  isl.textContent = '🏝️ אי השירים שלי' + (extra.length ? ' (' + extra.length + ')' : '');
-  isl.onclick = showIsland;
-  h.append(isl);
-  const map = drawMap(h, L);
-  versionLine(h);
-  // Scroll to the last open station.
-  requestAnimationFrame(() => {
-    const t = map.querySelector('.stn.cur') || [...map.querySelectorAll('.stn:not(.locked)')].pop();
-    if (t && t.scrollIntoView) t.scrollIntoView({ block: 'center' });
-  });
-}
-
-// Uploaded and folder songs, in the existing card grid. Always open.
-function showIsland() {
-  playing = false;
-  const h = $('#home');
-  h.innerHTML = '<h1>🏝️ אי השירים שלי</h1><div id="cards" class="sgrid"></div><button id="islBack">חזרה למפה</button>';
-  $('#islBack').onclick = () => window.showHome();
-  let L = [];
-  try { L = allSongs(); } catch (e) { showErr('שגיאת שירים: ' + e.message); }
-  const extra = extraSongs(L);
-  if (!extra.length) {
-    const p = document.createElement('p');
-    p.textContent = navigator.onLine === false
-      ? 'אין אינטרנט. שירים ששמורים בחשבון יופיעו כשהוא יחזור.'
-      : 'עדיין אין כאן שירים. אפשר להעלות שיר (MIDI או הקלטה) בפינת ההורים.';
-    $('#cards').before(p);
-  }
-  extra.forEach(({ s, i }, k) => {
-    try {
-      const b = document.createElement('button');
-      b.className = 'sc';
-      b.style.setProperty('--h', (k * 53 + 200) % 360);
-      b.innerHTML = '<span class="em"></span><b></b><span class="stars"></span>';
-      b.querySelector('.em').textContent = s.e;
-      b.querySelector('b').textContent = s.n;
-      b.querySelector('.stars').textContent = starsHtml((S.songs || {})[s.n]);
-      b.onclick = () => startSong(i);
-      $('#cards').append(b);
-    } catch (e) { showErr('שיר ' + i + ': ' + e.message); }
-  });
-  h.scrollTop = 0;
+  const map = drawMap(j, songs);
+  h.append(map);
+  const cur = map.querySelector('.stn.cur');
+  if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center' });
 }
 
 export function installJourney() {
   addStyle();
-  const plainHome = window.showHome;
-  window.showHome = function () {
-    try {
-      journeyHome();
-    } catch (e) {
-      // Safety net: if the map fails, the old home screen still works.
-      showErr('מפה: ' + e.message);
-      plainHome.apply(this, arguments);
-    }
-  };
-  const plainStart = window.startSong;
-  window.startSong = function (i) {
-    try { const s = allSongs()[i]; if (s) S.lastSong = s.n; } catch (e) { /* ignore */ }
-    return plainStart.apply(this, arguments);
-  };
 }
