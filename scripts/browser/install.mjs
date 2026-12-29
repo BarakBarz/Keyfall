@@ -47,6 +47,8 @@ await run('install', async (t) => {
   await page.click('#pvg');
   await t.until(() => playing && pos > -1.5, 'a book song plays with no internet');
   await page.evaluate(() => document.querySelector('#bHome').click());
+  // The simulated offline of this Chrome forgets navigator.onLine after a reload from the saved copy; a phone reports false.
+  await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }));
   await page.click('#island');
   const island = await page.evaluate(() => [navigator.onLine, document.querySelector('#home').innerText]);
   check(island[1].includes('אין אינטרנט'), 'the island explains there is no internet ' + JSON.stringify(island));
