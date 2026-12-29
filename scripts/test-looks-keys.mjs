@@ -4,7 +4,7 @@ import assert from 'assert/strict';
 import fs from 'fs';
 import { BOOK } from '../src/songbook/songs.js';
 import { songNotes } from '../src/songbook/notation.js';
-import { isB, wi, measure, nextTime, wanted, keyWindow, slide, keysAt, keyUnder } from '../src/looks/keys.js';
+import { isB, wi, lagOf, measure, nextTime, wanted, keyWindow, slide, keysAt, keyUnder } from '../src/looks/keys.js';
 
 const STEP = 1 / 30;
 const MIN = 38;
@@ -25,6 +25,20 @@ const midis = (w) => (w[Symbol.iterator] ? [...w] : Object.keys(w)).map((x) => (
 // White and black, and the count of white keys.
 assert.deepEqual([60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71].map((m) => !!isB(m)), [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0].map(Boolean));
 assert.deepEqual([62, 64, 65, 67, 69, 71, 72, 84, 48].map((m) => wi(m) - wi(60)), [1, 2, 3, 4, 5, 6, 7, 14, -7]);
+
+// The microphone: the clock runs past the note that waits, and the picture does not. After the hit it catches up, never backwards.
+{
+  assert.equal(lagOf(0, 1, 1.2, STEP), 0);
+  assert.equal(lagOf(0, 1.5, 1.2, STEP), 1.5 - 1.2);
+  let lag = 0;
+  let before = -1;
+  for (let pos = 0, hit = false; pos < 4; hit = hit || pos >= 1.3, pos = hit ? pos + STEP : Math.min(1.3, pos + STEP)) {
+    lag = lagOf(lag, pos, hit ? null : 1, STEP);
+    assert(pos - lag >= before && (hit || pos - lag <= 1 + 1e-9));
+    before = pos - lag;
+  }
+  assert.equal(lag, 0);
+}
 
 // The time to the nearest and to the next note of the same pitch.
 {

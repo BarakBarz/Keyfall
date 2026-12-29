@@ -1,7 +1,7 @@
 // Puts a look on the play screen instead of the drawing of game.js. The playing itself (time, hits, stars) stays in game.js.
 // Wraps layout, draw, keyAt, press and restart. With the ordinary look every one of them goes straight to the game.
 /* global cv, cx, W, H, kh, hitY, notes, pos, mode, playing, pressed, score, showErr */
-import { keyUnder, measure, slide, wanted } from './keys.js';
+import { keyUnder, lagOf, measure, nextTime, slide, wanted } from './keys.js';
 import { NEED } from '../features/loop-mode.js';
 
 const $ = (s) => document.querySelector(s);
@@ -13,7 +13,7 @@ let look = null; // its drawing, or null for the ordinary one
 // What a look sees. The looks may keep their own things here too.
 const g = {
   notes: [], room: [], next: [], long: [], lo: 0, hi: 0, span: 1, // the song
-  pos: 0, playing: false, learn: true, labels: true, pressed: new Set(), // from the game
+  pos: 0, lag: 0, playing: false, learn: true, labels: true, pressed: new Set(), // from the game
   all: 1, done: 0, over: false, // notes that light, how many did, and whether the song ended
   now: 0, fx: [], // seconds, and what happened just now: { k: 'hit' or 'wrong', m, at, i, n: the note that was hit }
   holds: new Map(), // note -> { auto, at, up }: long notes after their hit at that second. auto: heard by the microphone, up: when the finger left
@@ -52,13 +52,13 @@ const ready = () => Object.values(g.images).every((i) => i.complete && i.natural
 function takeSong() {
   if (source !== notes) {
     source = notes;
-    Object.assign(g, measure(notes), { win: null, aim: null, fx: [], holds: new Map(), lite: false });
+    Object.assign(g, measure(notes), { win: null, aim: null, fx: [], holds: new Map(), lite: false, lag: 0 });
     carried = 0;
     frameTime = 0;
   }
   const loop = looping();
   g.notes = notes;
-  g.pos = pos;
+  g.pos = pos - g.lag;
   g.playing = playing;
   g.learn = mode === 'learn'; // the song waits for each note
   g.pressed = pressed;
@@ -116,6 +116,7 @@ function drawLook() {
   }
   g.fx = g.fx.filter((f) => now - f.at < 1.2);
   checkHolds(now);
+  if (source === notes) g.lag = mode === 'learn' ? lagOf(g.lag, pos, nextTime(g), dt) : 0;
   fit();
   slide(g, dt);
   look.draw(cx, g);
@@ -205,6 +206,7 @@ body.look-bar #buddy{top:64px}
       carried = looping() && source === notes ? carried + hits() : 0;
       g.fx = [];
       g.holds.clear();
+      g.lag = 0;
     }
     return plainRestart.apply(this, arguments);
   };
