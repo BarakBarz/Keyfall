@@ -374,7 +374,8 @@ Each fact has one home. If two places disagree, the first in this table wins. Th
 
 | Place | What it holds | When to read |
 |---|---|---|
-| HQ My-Apps/Keyfall/instructions.md | rules of work, approval, status | at the start of each task |
+| HQ My-Apps/Keyfall/instructions.md | rules of work, approval | at the start of each task |
+| HQ About/code-rules.md | code rules for all apps | before you change code |
 | HQ My-Apps/Keyfall/notes/play-screen.md | decisions, open questions, known problems | before a change of the play screen |
 | HQ My-Apps/Keyfall/references/play-screen.md | links to designs, behavior to keep, edge cases | before a change of a design |
 | HQ My-Apps/Keyfall/voice.md, HQ About/writing-style.md | how to write | before you write text for a person |
