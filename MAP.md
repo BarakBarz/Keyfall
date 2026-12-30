@@ -1,6 +1,6 @@
 # Keyfall code map
 
-Checked against the code of version 2.9.1 (2026-12-30). Find your line in an index. Read that section only.
+Checked against the code of version 2.10.0 (2026-12-30). Find your line in an index. Read that section only.
 Print one section (change the name): `awk '/^## /{f=($0=="## Speed")} f' MAP.md`
 
 `public/game.js` is long, and some functions are in it more than once. Do not read all of it. Search for the name: `grep -n "function press" public/game.js`. The last copy is the one that runs.
@@ -16,6 +16,7 @@ Print one section (change the name): `awk '/^## /{f=($0=="## Speed")} f' MAP.md`
 | Shared part of all designs | Designs: shared stage |
 | Night island design | Design: night island |
 | Pixel parrots design | Design: pixel birds |
+| Notes on five lines design | Design: notes on five lines |
 | Choice of a design for each journey | Design choice |
 | Song screen: levels, hands, preview | Song screen |
 | Turtle, walk, rabbit speeds | Speed |
@@ -50,7 +51,7 @@ Print one section (change the name): `awk '/^## /{f=($0=="## Speed")} f' MAP.md`
 | Add a design for the play screen | Designs: shared stage | `src/looks/registry.js`, `src/looks/stage.js`, one design folder |
 | Change the island | Design: night island | `src/looks/night-island/index.js` |
 | Change the parrots | Design: pixel birds | `src/looks/pixel-birds/index.js` |
-| Build the "notes on five lines" design | Designs: shared stage, Design: pixel birds | HQ notes/play-screen.md first (open questions), then `src/looks/pixel-birds/staff.js` |
+| Change the notes on five lines | Design: notes on five lines | `src/looks/staff-notes/index.js` |
 | Change the design picker | Design choice | `src/features/look-picker.js` |
 | Change hits, timing or wait mode | Play engine | `press`, `frame` in `public/game.js` |
 | Fix a wrong or missed microphone note | Microphone | `listen2`, `micTick` in `public/game.js` |
@@ -143,8 +144,8 @@ Print one section (change the name): `awk '/^## /{f=($0=="## Speed")} f' MAP.md`
 - Files: `src/looks/registry.js` (list), `src/looks/stage.js` (connects a design to the game), `src/looks/keys.js` (which keys show), `src/looks/paint.js` (drawing helpers).
 - Functions: `LOOKS`, `lookById`, `thumbOf`; `installStage`, `useLook`, `keyWidth`; `measure`, `keyWindow`, `slide`, `keysAt`, `keyUnder`, `wanted`, `nextTime`, `lagOf`, `wi`; `keyboard`, `still`, `countdown`, `offscreen`, `nameOf`, `COL`.
 - A design is { back, images, size(g, W, H), draw(c, g) }. `g` is all that a design sees. Its fields are written at the top of `src/looks/stage.js`.
-- To add one: a folder in `src/looks/`, `public/looks/<id>/thumb.webp` and its pictures, one line in `LOOKS`.
-- Used by: `src/features/look-picker.js`, the two designs. Tests: `scripts/test-looks-keys.mjs`, `scripts/browser/looks.mjs`.
+- `g.guess`: the song is an upload. To add one: a folder in `src/looks/`, `public/looks/<id>/thumb.webp` and its pictures, one line in `LOOKS`.
+- Used by: `src/features/look-picker.js`, the designs. Tests: `scripts/test-looks-keys.mjs`, `scripts/browser/looks.mjs`.
 - Traps:
   - The id is saved in accounts. Never change it.
   - `g.pos` is the time of the picture, not the clock. It stops at a note that waits.
@@ -169,6 +170,13 @@ Print one section (change the name): `awk '/^## /{f=($0=="## Speed")} f' MAP.md`
   - The bird flaps while a long note lasts and flies only at its end.
   - The rhythm of an uploaded song is a guess, thus the shape of its notes is also a guess.
   - `parrot` copies whole pixels. Do not scale it with fractions.
+
+## Design: notes on five lines
+- Files: `src/looks/staff-notes/index.js` (draws all), `layout.js` (stems, chords, sharps, room between fast notes), `written.js` (one note), `sky.js` (background). Picture: `public/looks/staff-notes/thumb.webp`.
+- Functions: `staffNotes`, `arrange`, `written`, `paintSky`, `twinkle`.
+- Shared with the parrots: `staff.js` (lines, clefs, sharp) and `song.js` (beat, note shape, long notes, `slip`) in `src/looks/pixel-birds/`.
+- Used by: `src/looks/registry.js`. Tests: `scripts/test-looks-staff.mjs`, `scripts/browser/looks-staff.mjs`.
+- Traps: an uploaded song (`g.guess`) shows only quarter notes. A change in `staff.js` or `song.js` also changes the parrots.
 
 ## Design choice
 - Files: `src/features/look-picker.js` (pictures on the song screen), `src/looks/choice.js` (reads, saves and merges the choice), `public/looks/today/thumb.webp`.
@@ -364,7 +372,7 @@ Print one section (change the name): `awk '/^## /{f=($0=="## Speed")} f' MAP.md`
 
 ## Tests
 - Unit: `scripts/run-tests.mjs` runs all test files side by side: `npm test`. No install is necessary. One test: `node scripts/test-speed.mjs`.
-- Browser: files in `scripts/browser/`: `scripts/browser/songs.mjs`, `scripts/browser/install.mjs`, `scripts/browser/back.mjs`, `scripts/browser/journeys.mjs`, `scripts/browser/looks.mjs`, `scripts/browser/looks-birds.mjs`, `scripts/browser/looks-sync.mjs`. Shared: `scripts/browser/kit.mjs`. They need a build in dist, Chrome and playwright-core. Pictures go to shots.
+- Browser: files in `scripts/browser/`: `scripts/browser/songs.mjs`, `scripts/browser/install.mjs`, `scripts/browser/back.mjs`, `scripts/browser/journeys.mjs`, `scripts/browser/looks.mjs`, `scripts/browser/looks-birds.mjs`, `scripts/browser/looks-staff.mjs`, `scripts/browser/looks-sync.mjs`. Shared: `scripts/browser/kit.mjs`. They need a build in dist, Chrome and playwright-core. Pictures go to shots.
 - Which test for which section: see the "Used by" line of the section.
 - Used by: `.github/workflows/ci.yml`. A new browser check needs its name in the `matrix` there. A new unit test needs only the name `scripts/test-*.mjs`.
 - Traps: `scripts/test-audio.mjs` has a fixed path of an old computer and is not in `npm test`. The checks block the real Supabase. No check uses a real phone, sound or microphone.
