@@ -1,6 +1,7 @@
 // Puts a look on the play screen instead of the drawing of game.js. The playing itself (time, hits, stars) stays in game.js.
 // Wraps layout, draw, keyAt, press and restart. With the ordinary look every one of them goes straight to the game.
-/* global cv, cx, W, H, kh, hitY, notes, pos, mode, playing, pressed, score, showErr */
+/* global curS, SONGS, cv, cx, W, H, kh, hitY, notes, pos, mode, playing, pressed, score, showErr */
+import { MINE_GROUP, groupOf } from './choice.js';
 import { keyUnder, lagOf, measure, nextTime, slide, wanted } from './keys.js';
 import { NEED } from '../features/loop-mode.js';
 
@@ -14,6 +15,7 @@ let look = null; // its drawing, or null for the ordinary one
 const g = {
   notes: [], room: [], next: [], long: [], lo: 0, hi: 0, span: 1, // the song
   pos: 0, lag: 0, playing: false, learn: true, labels: true, pressed: new Set(), // from the game
+  guess: false, // an uploaded song: the lengths of its notes are a guess
   all: 1, done: 0, over: false, // notes that light, how many did, and whether the song ended
   now: 0, fx: [], // seconds, and what happened just now: { k: 'hit' or 'wrong', m, at, i, n: the note that was hit }
   holds: new Map(), // note -> { auto, at, up }: long notes after their hit at that second. auto: heard by the microphone, up: when the finger left
@@ -52,7 +54,7 @@ const ready = () => Object.values(g.images).every((i) => i.complete && i.natural
 function takeSong() {
   if (source !== notes) {
     source = notes;
-    Object.assign(g, measure(notes), { win: null, aim: null, fx: [], holds: new Map(), lite: false, lag: 0 });
+    Object.assign(g, measure(notes), { guess: !!curS && groupOf(curS, SONGS) === MINE_GROUP, win: null, aim: null, fx: [], holds: new Map(), lite: false, lag: 0 });
     carried = 0;
     frameTime = 0;
   }

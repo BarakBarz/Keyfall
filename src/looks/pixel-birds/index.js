@@ -4,7 +4,7 @@ import { isB, keyWindow, keysAt, wanted, wi } from '../keys.js';
 import { COL, DARK, box, clamp, countdown, dot, keyboard, line, nameOf, offscreen, still, text } from '../paint.js';
 import { hillOf, moveJungle, paintJungle } from './jungle.js';
 import { FRAMES, parrot, warm } from './parrot.js';
-import { beatOf, closest, endOf, shape, takeOff } from './song.js';
+import { beatOf, closest, endOf, shape, slip, slipNow, takeOff } from './song.js';
 import { INK, clefs, extraLines, hasBass, linesOf, sharp, vine } from './staff.js';
 import { coins } from './coins.js';
 
@@ -96,13 +96,6 @@ function drawNotes(c, g) {
     if (g.labels && r < 9 && (first.has(n) || g.gap * g.sp > 24)) text(c, nameOf(n.m).replace('#', ''), x, y + r * 1.6 + 10, 13, INK);
   }
 }
-
-// A hit can come a little before or after its time. The bird moves to the line quickly and does not jump there.
-const slip = (g, n, h) => {
-  if (h.dx === undefined) h.dx = Math.max((n.t - g.pos) * g.sp, -g.r);
-  return h.dx;
-};
-const slipNow = (g, n, h, now) => slip(g, n, h) * clamp(1 - (now - h.at) / 0.15, 0, 1);
 
 function drawHeld(c, g, held) {
   const beat = 0.5 + 0.5 * Math.sin(g.now * 9);

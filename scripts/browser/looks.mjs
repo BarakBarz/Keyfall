@@ -133,7 +133,7 @@ await run('looks', async (t) => {
   const folk = BOOK.filter((s) => s.topic === 'folk').slice(0, 2).map((s) => s.name + '\u2060');
   await page.evaluate((ks) => { S.songs = S.songs || {}; for (const k of [...SONGS.map((s) => s[0]), ...ks]) S.songs[k] = S.trip[k] = 1; save(); refresh(); }, folk);
   await song('first');
-  check((await listShown()) && (await page.locator('#lookList [data-look]').count()) === 3 && (await marked(TODAY)), 'a journey with no choice shows all the designs, today\'s is marked');
+  check((await listShown()) && (await page.locator('#lookList [data-look]').count()) === 4 && (await marked(TODAY)), 'a journey with no choice shows all the designs, today\'s is marked');
   check(await page.evaluate(() => !!(document.querySelector('#cards').compareDocumentPosition(document.querySelector('#look')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'the designs are under the buttons');
   await t.until(() => { const im = [...document.querySelectorAll('#lookList img')]; return im.every((i) => i.complete && i.naturalWidth > 0); }, 'the small pictures load');
   check(await page.evaluate(async () => (await fetch('looks/night-island/thumb.webp')).ok), 'the small picture of the night island is there');

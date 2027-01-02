@@ -1,5 +1,6 @@
 // What the notes of a song look like, and when a bird that sits on a long note flies away. Pure, tested in scripts/test-looks-birds.mjs.
 import { nextTime } from '../keys.js';
+import { clamp } from '../paint.js';
 
 const LEGATO = 0.92; // a note sounds a little less than its written length
 const OVERLAP = 0.15; // a note may run this much into the next one, and still be over when the next one starts
@@ -65,3 +66,10 @@ export function takeOff(g) {
   }
   return held;
 }
+
+// A hit can come a little before or after its time. The note moves to the line quickly and does not jump there.
+export const slip = (g, n, h) => {
+  if (h.dx === undefined) h.dx = Math.max((n.t - g.pos) * g.sp, -g.r);
+  return h.dx;
+};
+export const slipNow = (g, n, h, now) => slip(g, n, h) * clamp(1 - (now - h.at) / 0.15, 0, 1);

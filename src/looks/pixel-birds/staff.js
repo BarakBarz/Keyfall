@@ -11,6 +11,7 @@ export const linesOf = (g) => [37, 39, 41, 43, 45, ...(hasBass(g) ? [25, 27, 29,
 export function extraLines(g, s) {
   const out = [];
   for (let l = 35; l >= s && (!hasBass(g) || s === 35); l -= 2) out.push(l);
+  if (hasBass(g)) for (let l = 23; l >= s; l -= 2) out.push(l); // under the lower five
   for (let l = 47; l <= s; l += 2) out.push(l);
   return out;
 }
