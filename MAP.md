@@ -383,6 +383,7 @@ Each fact has one home. If two places disagree, the first in this table wins. Th
 | `CLAUDE.md` | how to use this map | loads by itself |
 | `MAP.md` | where things are in the code | index, then one section |
 | `README.md` | what the app is, for people (Hebrew) | when the public description changes |
+| `PRODUCT.md` | users, position, business (for `/impeccable`) | before a design or a new feature |
 | Project memory MEMORY.md, job-estimates.md | current status, cost log | at the start and the end of a task |
 | `supabase/schema.sql` | tables | see Database |
 | Branch claude/play-designs, folder design/play (draft PR 14) | first designs, `art.py` | for new pictures or a new design |
