@@ -357,7 +357,8 @@ Print one section (change the name): `awk '/^## /{f=($0=="## Speed")} f' MAP.md`
 
 ## Build and release
 - Files: `package.json` (version, commands), `package-lock.json`, `vite.config.js`, `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `scripts/release.py`, `scripts/release-tags.sh`, `.gitignore`.
-- Commands: `npm install`, `npm run dev`, `npm run build` (copies the model, builds, makes the service worker).
+- Commands: `npm install`, `npm run dev`, `npm run build` (copies the model, builds, makes the service worker), `npm run check:design` (Impeccable design checks; CI reports them and does not stop on them).
+- Impeccable skill (`/impeccable`): `.claude/skills/impeccable/`, `.claude/agents/`, hooks in `.claude/settings.json` (design check after each UI edit). Update with `npx impeccable update`. Third-party files: do not edit.
 - Flow: a pull request runs the checks. If it is not a draft, `scripts/release.py` merges it and starts the deploy to GitHub Pages. A new version in `package.json` gets a tag and a release.
 - Used by: all changes. Rules for drafts and approval: HQ instructions.md.
 - Traps: a pull request that is not a draft goes live with no more questions. Also a change in documents starts a deploy. Never merge, tag or release by hand. With no new version there is no tag.

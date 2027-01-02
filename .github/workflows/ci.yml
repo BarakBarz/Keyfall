@@ -27,6 +27,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Report only: design findings show on the PR and do not stop a release.
+      - run: npm run check:design -- --github
+        continue-on-error: true
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
